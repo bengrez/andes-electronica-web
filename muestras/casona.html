@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/logo-andes.svg">
+<title>Casona Andes · Estudio 3D</title>
+<style>
+@font-face{font-family:Archivo;src:url(../fuentes/archivo.woff2);font-weight:400 800}
+@font-face{font-family:Mono;src:url(../fuentes/ibm-plex-mono-500.woff2)}
+:root{--paper:#faf9f5;--ink:#00104f;--muted:#58677c;--accent:#945128;--rule:#00104f25;--dots:#00104f12;--base:white}
+[data-tema=oscuro]{--paper:#091422;--ink:#f6eddc;--muted:#a8b9cb;--accent:#edad66;--rule:#fff3;--dots:#fff1;--base:#142339}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px Archivo,Arial,sans-serif;height:100vh;height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding:0 clamp(14px,4vw,80px)}
+header,footer,nav,.tools,.title,button{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:16px;padding:20px 0}
+header{border-bottom:1px solid var(--rule)}
+.title{gap:18px}
+.title img{width:54px}
+[data-tema=oscuro] img{filter:brightness(0) invert(1)}
+h1{margin:0 0 4px;font-weight:650;font-size:clamp(21px,2vw,32px);letter-spacing:-.045em}
+small{font:11px Mono,monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--rule);background:var(--base);color:inherit;cursor:pointer;border-radius:24px;gap:8px;justify-content:center;min-height:40px;min-width:40px;padding:0 15px}
+button:hover{border-color:var(--ink)}
+button:focus-visible,main:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+main{position:relative;min-height:0;overflow:hidden;isolation:isolate;touch-action:none;cursor:grab}
+main:active{cursor:grabbing}
+main::before{position:absolute;content:"";inset:0;z-index:-1;background:radial-gradient(var(--dots) .9px,transparent 1px) center/18px 18px;mask-image:linear-gradient(90deg,transparent,black 12% 88%,transparent)}
+andes-casona{position:absolute;inset:0;min-height:0;width:100%;height:100%;pointer-events:none}
+.tools{position:absolute;right:0;bottom:16px;gap:6px}
+.tools button{padding:0}
+nav{gap:6px;flex-wrap:wrap}
+footer{border-top:1px solid var(--rule);padding-bottom:25px}
+p{margin:0;color:var(--muted);font-size:14px;max-width:37em;line-height:1.5}
+b{font:12px Mono,monospace;color:var(--accent);margin-right:6px}
+@media(max-width:1120px){footer{flex-direction:column;gap:12px}p{text-align:center}}
+@media(max-width:630px){header,footer{padding:14px 0}.title{gap:10px}.title img{width:40px}small{font-size:9px}nav{justify-content:center;gap:4px}button{font-size:13px;padding:0 10px;min-height:36px;min-width:36px}p{font-size:13px;min-height:3em}.tools{bottom:8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><img src="../img/logo-andes.svg" alt="Andes Electrónica"><div><h1>Casona Andes</h1><small>Ñuñoa · Santiago de Chile</small></div></div>
+  <button id="light"><svg viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></svg><span>Noche</span></button>
+</header>
+<main tabindex="0" aria-label="Maqueta 3D. Arrastra o usa las flechas para girar. Usa la rueda o las teclas más y menos para acercar y alejar.">
+  <andes-casona progress=".5"></andes-casona>
+  <div class="tools">
+    <button id="out" title="Alejar" aria-label="Alejar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="in" title="Acercar" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="reset" title="Restablecer vista" aria-label="Restablecer vista"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg></button>
+  </div>
+</main>
+<footer><nav aria-label="Vistas de la casona"></nav><p aria-live="polite"></p></footer>
+<script>
+const main=document.querySelector('main'),house=document.querySelector('andes-casona');
+const views=[
+  ['jardin','Jardín',[-20,12,28,-2.12,2.48,-1.3],21.6,'Arrastra para girar la casona y usa la rueda para acercarte.'],
+  ['escalera','Ventanal',[-41,16,16.5,-6.8,3.03,-1.8],6.6,'El ventanal dobla la esquina y continúa hasta el acceso lateral.'],
+  ['corte','Corte',[-18,11,14.6,-7.15,2.85,-2.9],6.5,'Escalera sin vidrio. El recorrido y el descanso son una interpretación del interior.'],
+  ['cubierta','Cubierta',[24,66,41,-1.6,2.55,-1.5],21,'Vista aérea. La profundidad y los retranqueos de la cubierta son aproximados.'],
+  ['patio','Patio',[-35.73,-11.92,8,-4.4,3.27,-1.12],0,'Perspectiva aproximada de la foto tomada desde el jardín.'],
+  ['posterior','Posterior',[155,23,32,-1.3,2.7,-4.9],21,'Volumen posterior estimado a partir de las vistas aéreas.']
+];
+const nav=document.querySelector('nav');
+let view,pose,drag;
+function draw(){
+  if(view[0]==='patio'){
+    // Conservar la altura de la cámara al adaptar el encuadre del patio.
+    const fov=2*Math.atan(.684/Math.min(1.78,main.clientWidth/main.clientHeight))*180/Math.PI;
+    house.setAttribute('orbita',[...pose,fov].join(','));return;
+  }
+  const d=pose[2]*Math.max(1,view[3]/(view[2][2]*.52*main.clientWidth/main.clientHeight));
+  house.setAttribute('orbita',[pose[0],pose[1],d,...pose.slice(3)].join(','));
+}
+function select(){
+  view=views.find(v=>v[0]===location.hash.slice(1))||views[0];
+  pose=view[2].slice();
+  house.setAttribute('detalle',view[0]==='patio'?'escalera':view[0]);
+  [...nav.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(views[i]===view)));
+  document.querySelector('p').textContent=view[4];
+  draw();
+}
+for(const [key,label] of views){
+  const btn=document.createElement('button');btn.textContent=label;
+  btn.onclick=()=>{history.replaceState(null,'','#'+key);select()};
+  nav.append(btn);
+}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rotate(x,y){pose[0]+=x;pose[1]=clamp(pose[1]+y,view[0]==='patio'?-15:0,88);draw()}
+function zoom(f){pose[2]=clamp(pose[2]*f,view[2][2]*.51,view[2][2]*2.4);draw()}
+main.onpointerdown=e=>{
+  if(e.target.closest('button')||!e.isPrimary||e.button!==0)return;
+  main.setPointerCapture(e.pointerId);drag=e;
+};
+main.onpointermove=e=>{
+  if(!drag||drag.pointerId!==e.pointerId)return;
+  rotate((drag.clientX-e.clientX)*.32,(e.clientY-drag.clientY)*.24);drag=e;
+};
+main.onlostpointercapture=()=>{drag=null};
+main.addEventListener('wheel',e=>{if(!e.ctrlKey){e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-100,100)*.0016))}},{passive:false});
+main.onkeydown=e=>{
+  const keys={ArrowLeft:()=>rotate(-6,0),ArrowRight:()=>rotate(6,0),ArrowUp:()=>rotate(0,5),ArrowDown:()=>rotate(0,-5),'+':()=>zoom(.85),'-':()=>zoom(1.18),Home:select};
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();keys[e.key]()}
+};
+document.getElementById('in').onclick=()=>zoom(.85);
+document.getElementById('out').onclick=()=>zoom(1.18);
+document.getElementById('reset').onclick=select;
+const light=document.getElementById('light');
+light.onclick=()=>{
+  const dark=document.documentElement.dataset.tema==='claro';
+  document.documentElement.dataset.tema=dark?'oscuro':'claro';
+  light.querySelector('span').textContent=dark?'Día':'Noche';
+  light.querySelector('path').setAttribute('d',dark?'M12 1v2M12 21v2M1 12h2M21 12h2M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0':'M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z');
+};
+window.addEventListener('hashchange',select);
+select();
+new ResizeObserver(draw).observe(main);
+</script>
+<script src="../casona.js?v=20261218c"></script>
+</body>
+</html>

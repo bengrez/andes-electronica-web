@@ -146,7 +146,7 @@ def main():
   {botones}
   {rect(300, 64, 160, 104, 5, "ilus-pieza")}
   <path class="ilus-linea" d="M314 78h132M330 154h12M108 160h140"/>""",
-        "Tacógrafo 4.0 dibujado con las curvas de nivel de la ruta H-25; un pulso de cobre sube hacia SACEL.", 380, True,
+        "Tacógrafo 4.0 dibujado con curvas de nivel; un pulso de cobre sube hacia SACEL.", 380, True,
         prof=(22, 14))   # con profundidad: el equipo central; los periféricos quedan planos
 
     # tarjeta SmartCard (formato ID-1): chip de contactos, foto del trabajador y líneas de datos
@@ -156,7 +156,7 @@ def main():
   <path class="ilus-linea" d="M34 116h46M57 98v36M34 107h14M66 107h14M34 125h14M66 125h14"/>
   {rect(192, 80, 64, 80, 5, "ilus-pieza")}
   <path class="ilus-linea" d="M34 170h120M34 186h88M34 202h104"/>""",
-        "Tarjeta SmartCard dibujada con las curvas de nivel de la ruta H-25; un pulso de cobre sube hacia SACEL.", 57, True)
+        "Tarjeta SmartCard dibujada con curvas de nivel; un pulso de cobre sube hacia SACEL.", 57, True)
 
     # display alfanumérico: panel largo con la matriz de LED
     c = (8, 56, 464, 84)
@@ -164,7 +164,7 @@ def main():
     salida["display"] = svg("display", 480, 150, c, 8, d, f"""{rect(28, 66, 424, 64, 4, "ilus-pantalla")}
   <pattern id="ilus-leds" x="36" y="71.5" width="8" height="9" patternUnits="userSpaceOnUse"><circle class="ilus-led" cx="4" cy="4.5" r="1.6"/></pattern>
   <rect x="36" y="71.5" width="408" height="45" fill="url(#ilus-leds)"/>""",
-        "Display alfanumérico dibujado con las curvas de nivel de la ruta H-25; un pulso de cobre baja desde el tacógrafo.", 240, False)
+        "Display alfanumérico dibujado con curvas de nivel; un pulso de cobre baja desde el tacógrafo.", 240, False)
 
     # visor VI7GPS (168 × 80 × 45 mm): tres dígitos de 7 segmentos
     c = (10, 56, 300, 143)
@@ -177,7 +177,7 @@ def main():
         segmentos += [rect(a, b, w, h, 3, "ilus-pieza") for a, b, w, h in s]
     salida["visor"] = svg("visor", 320, 210, c, 12, d, f"""{rect(40, 72, 240, 112, 6, "ilus-pantalla")}
   {"".join(segmentos)}""",
-        "Visor de velocidad VI7GPS dibujado con las curvas de nivel de la ruta H-25; un pulso de cobre baja hacia el equipo.", 160, False)
+        "Visor de velocidad VI7GPS dibujado con curvas de nivel; un pulso de cobre baja hacia el equipo.", 160, False)
 
     # reportes y análisis (Benjamin, 2026-10-30, reemplaza al visor en el inicio): un monitor con un gráfico de barras,
     # una línea de tendencia y una fila de indicadores; el pulso baja desde SACEL
@@ -188,7 +188,7 @@ def main():
   {barras}
   <path class="ilus-linea" d="M44 172h236M58 128l30-14 30 8 30-22 30 6 30-26 30-6"/>
   {rect(44, 76, 52, 10, 3, "ilus-pieza")}{rect(106, 76, 52, 10, 3, "ilus-pieza")}{rect(168, 76, 52, 10, 3, "ilus-pieza")}""",
-        "Pantalla de reportes y análisis dibujada con las curvas de nivel de la ruta H-25; un pulso de cobre baja desde SACEL.", 160, False)
+        "Pantalla de reportes y análisis dibujada con curvas de nivel; un pulso de cobre baja desde SACEL.", 160, False)
 
     # bus de costado (Benjamin, 2026-11-03, «Productos y servicios» del inicio): la carrocería rellena con curvas de nivel,
     # ventanas, ruedas y, en el tablero, el tacógrafo chico en cobre (clase ilus-taco), con la antena en el techo
@@ -196,7 +196,7 @@ def main():
     d, _ = curvas(D, c, 14000, usados)
     ventanas = "".join(rect(34 + k * 54, 54, 44, 40, 5, "ilus-pieza") for k in range(7))
     salida["bus"] = f"""<svg class="ilus ilus-bus" viewBox="0 0 520 196" role="img" aria-labelledby="ilus-bus-t">
-  <title id="ilus-bus-t">Bus de costado dibujado con las curvas de nivel de la ruta H-25, con el tacógrafo en el tablero.</title>
+  <title id="ilus-bus-t">Bus de costado dibujado con curvas de nivel, con el tacógrafo en el tablero.</title>
   <defs><clipPath id="ilus-bus-silueta"><path d="M28 40H452Q484 40 492 70L500 132Q500 158 476 158H28Q12 158 12 142V56Q12 40 28 40Z"/></clipPath></defs>
   <path class="ilus-curvas" clip-path="url(#ilus-bus-silueta)" d="{d}"/>
   <path class="ilus-borde" d="M28 40H452Q484 40 492 70L500 132Q500 158 476 158H28Q12 158 12 142V56Q12 40 28 40Z"/>

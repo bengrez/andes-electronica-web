@@ -160,7 +160,7 @@
       "attribute vec3 aPos; attribute vec2 aUV; uniform mat4 uMVP; varying vec2 vUV; varying vec3 vPos;" +
       "void main(){ vUV = aUV; vPos = aPos; gl_Position = uMVP * vec4(aPos, 1.0); }",
       "precision mediump float; uniform sampler2D uTex; varying vec2 vUV; varying vec3 vPos; " + NIEBLA + VELO +
-      "uniform float uBrillo, uLavado, uVerde, uOpac, uNieve; uniform vec3 uPapel, uBruma;" +
+      "uniform float uBrillo, uLavado, uVerde, uOpac, uNieve, uPisosOn; uniform vec3 uPapel, uBruma; uniform sampler2D uExpo;" +
       // color más verde y realista (Benjamin, 2026-10-30): la textura aporta el sombreado y la nieve; encima, pisos de
       // vegetación de Chile central según la altura (valle agrícola, bosque esclerófilo, matorral andino, roca),
       // con manchas de ruido para que no se vea como franjas, y bruma azulada con la distancia
@@ -180,6 +180,19 @@
       " float nv = uNieve * smoothstep(2350.0, 3150.0, h + n * 500.0) * smoothstep(0.08, 0.3, lum);" +
       " return mix(c, vec3(0.96, 0.97, 0.99) * clamp(sombra * 0.85, 0.5, 1.2), nv); }" +
       "void main(){ vec3 t = texture2D(uTex, vUV).rgb; vec3 c = mix(t, pisos(t), uVerde) * uBrillo; c = mix(c, uPapel, uLavado);" +
+      // pisos de vegetación por altitud, al pasar por «Diseño e investigación» (Benjamin, 2026-12-14, opción 2): tres
+      // bandas aproximadas de Chile central (esclerófilo bajo 1.800 m, matorral andino hasta 2.700 m, altoandino encima),
+      // teñidas sobre el sombreado. Desde el 15-dic (Benjamin: «que las divisiones sean menos claras») los límites son
+      // ecotonos: transiciones de ~600 m, con un borde irregular que ondula ±120 m según el lugar y sin línea de límite
+      // exposición (Benjamin, 15-dic, capa 2): uExpo guarda hacia dónde mira cada ladera (+1 norte = solana, −1 sur =
+      // umbría). En Chile central la umbría es más húmeda y verde y la solana más seca; en la solana los pisos suben
+      " if (uPisosOn > 0.001) { float ex = (texture2D(uExpo, vUV).r - 0.5) * 2.0;" +
+      " float hp = vPos.y / " + EXAG.toFixed(2) + " - 180.0 * ex + 70.0 * sin(vPos.x / 1300.0 + 1.7) * sin(vPos.z / 1700.0) + 50.0 * sin((vPos.x + vPos.z) / 610.0);" +
+      " float w1 = smoothstep(1720.0, 1880.0, hp), w2 = smoothstep(2620.0, 2780.0, hp);" +   // 15-dic, tarde: «que la división sea más clara»: ecotonos de ~160 m (antes ~600)
+      " vec3 cp = mix(mix(vec3(0.40, 0.54, 0.28), vec3(0.82, 0.66, 0.36), w1), vec3(0.60, 0.62, 0.80), w2);" +
+      " cp *= clamp(dot(t, vec3(0.299, 0.587, 0.114)) / 0.42, 0.45, 1.5);" +
+      " cp = mix(cp, cp * vec3(0.80, 0.98, 0.78), clamp(-ex, 0.0, 1.0) * 0.6); cp = mix(cp, cp * vec3(1.12, 1.04, 0.84), clamp(ex, 0.0, 1.0) * 0.5);" +
+      " c = mix(c, cp, 0.56 * uPisosOn); }" +
       " float f = smoothstep(uNiebla.x, uNiebla.y, distance(vPos, uOjo));" +
       " c = mix(c, uBruma, smoothstep(0.0, 1.0, distance(vPos, uOjo) / uNiebla.y) * 0.35 * uVerde);" +
       " float b = smoothstep(0.0, 0.07, vUV.x) * smoothstep(0.0, 0.07, vUV.y) * smoothstep(0.0, 0.07, 1.0 - vUV.x) * smoothstep(0.0, 0.07, 1.0 - vUV.y);" +
@@ -235,6 +248,7 @@
       alturas[k] = e; if (e < altMin) altMin = e; if (e > altMax) altMax = e;
       v.set([T.x0 + i * T.paso, e * EXAG, T.z0 + j * T.paso, i / (T.nx - 1), j / (T.nz - 1)], k * 5);
     }
+    armarExpo();
     var idx = new Uint16Array((T.nx - 1) * (T.nz - 1) * 6), n = 0;
     for (j = 0; j < T.nz - 1; j++) for (i = 0; i < T.nx - 1; i++) {
       var a = j * T.nx + i, b = a + 1, c2 = a + T.nx, d = c2 + 1;
@@ -245,6 +259,24 @@
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     if (++listo === 2) iniciar();
   });
+  // exposición de cada ladera para los pisos de vegetación (capa 2, 15-dic): componente norte de la pendiente, en 0–255
+  // (128 = plano). z crece hacia el sur, así que una ladera que mira al norte sube hacia el sur (dh/dz > 0)
+  var texExpo = null;
+  function armarExpo() {
+    var nx = T.nx, nz = T.nz, a = alturas, px = new Uint8Array(nx * nz);
+    for (var j = 0; j < nz; j++) for (var i = 0; i < nx; i++) {
+      var k = j * nx + i, i0 = Math.max(0, i - 1), i1 = Math.min(nx - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nz - 1, j + 1);
+      var hx = (a[j * nx + i1] - a[j * nx + i0]) / ((i1 - i0) * T.paso), hz = (a[j1 * nx + i] - a[j0 * nx + i]) / ((j1 - j0) * T.paso);
+      var g = Math.hypot(hx, hz), v = g > 1e-4 ? hz / g * Math.min(1, g / 0.35) : 0;
+      px[k] = Math.round(127.5 + 127.5 * v);
+    }
+    texExpo = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texExpo); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, nx, nz, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, px);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
   // la textura de cada tema se carga sólo cuando se usa
   function textura(nombre, alListo) {
     if (texturas[nombre]) { if (texturas[nombre].lista) alListo(); return; }
@@ -266,20 +298,44 @@
   window.FlotaPortada = { descenso: 0, datos: 0, sim: sim };   // sim: para las pruebas (ritmo en tiempo real con las fichas)
   function suave(t) { return t * t * (3 - 2 * t); }
   function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  function pose(p) {
+  function pose(p, sinGiro) {
     // la cámara espera quieta mientras se lee el panorama y parte cuando empieza a entrar SACEL
     p = Math.max(0, (p - SACEL_ENTRA[0]) / (1 - SACEL_ENTRA[0]));
     for (var k = 1; k < POSES.length && POSES[k][0] < p; k++);
     k = Math.min(k, POSES.length - 1);
     var A = POSES[k - 1], B = POSES[k], t = suave(Math.max(0, Math.min(1, (p - A[0]) / (B[0] - A[0]))));
     var o = lerp(A[1], B[1], t), m = lerp(A[2], B[2], t);
+    // entrada de la portada (Benjamin, 15-dic): mientras la cordillera sube la cámara orbita (base.css, --gira-montana, 4,8 s)
+    // alrededor del objetivo desde el ángulo de SACEL (POSES[1]) hasta el de la portada; g = 1 todavía en el de SACEL
+    var g = sinGiro ? 0 : giroEntrada();
+    if (g > 0) o = orbitar(o, POSES[POSES.length - 1][1], m, g);
     // siempre con el cielo arriba: desde el 29-oct ya no hay vista cenital al principio
     return { ojo: o, obj: m, arriba: [0, 1, 0] };
   }
+  var raizHtml = document.documentElement, hayCordillera = !!document.querySelector(".cordillera");
+  function giroEntrada() {
+    if (!hayCordillera || quieto) return 0;
+    var v = parseFloat(getComputedStyle(raizHtml).getPropertyValue("--gira-montana"));
+    return isNaN(v) ? 0 : Math.max(0, Math.min(1, 1 - v));
+  }
+  function orbitar(a, b, m, t) {                   // de a hacia b alrededor de m: azimut, elevación y distancia
+    function esf(v) { var x = v[0] - m[0], y = v[1] - m[1], z = v[2] - m[2], hz = Math.hypot(x, z); return [Math.atan2(z, x), Math.atan2(y, hz), Math.hypot(hz, y)]; }
+    var A = esf(a), B = esf(b), d = Math.atan2(Math.sin(B[0] - A[0]), Math.cos(B[0] - A[0]));
+    var az = A[0] + d * t, el = A[1] + (B[1] - A[1]) * t, L = A[2] + (B[2] - A[2]) * t;
+    return [m[0] + Math.cos(az) * Math.cos(el) * L, m[1] + Math.sin(el) * L, m[2] + Math.sin(az) * Math.cos(el) * L];
+  }
+  // recorrido por las 4 tarjetas del panorama (Benjamin, 2026-12-17: «que Av Pág las recorra de a una y que el mapa
+  // muestre lo de cada tarjeta»): el primer TRAMO_TARJETAS del recorrido es el panorama con el mapa quieto, en 5 paradas
+  // (ninguna tarjeta y luego cada una); el resto es el relato de SACEL de antes, que sigue midiendo su avance de 0 a 1.
+  // index.html (data-etapas) y base.css (.recorrido, 600vh) van con estas cuentas
+  var TRAMO_TARJETAS = 0.4, tarjetaN = 0;
   function progreso() {
     if (!recorrido) return 1;                     // con movimiento reducido también parte en el panorama (2026-11-03)
     var r = recorrido.getBoundingClientRect(), largo = r.height - window.innerHeight;
-    return largo > 0 ? Math.max(0, Math.min(1, -r.top / largo)) : 0;
+    if (largo <= 0) return 0;
+    var z = largo * TRAMO_TARJETAS, y = -r.top;
+    tarjetaN = Math.max(0, Math.min(4, Math.round(y / z * 4)));
+    return Math.max(0, Math.min(1, (y - z) / (largo - z)));
   }
   // pan y tilt ligeros en cada parada del relato de SACEL (Benjamin, 2026-11-03): la cámara gira alrededor del objetivo
   // (grados por parada: [giro, elevación]) a medida que entran la flota y el registro
@@ -302,15 +358,19 @@
     var o = [obj[0] + x / hz * Math.cos(ang) * L, obj[1] + Math.sin(ang) * L, obj[2] + z / hz * Math.cos(ang) * L];
     return { ojo: o, obj: obj, arriba: q.arriba };
   }
-  function camara(p) {
-    var q = panTilt(pose(p));
-    ojo = q.ojo;
+  var VPfinal = null;                              // la cámara sin el giro de entrada: el eje de altitud se arma con ella
+  function matriz(q) {
     var dist = Math.hypot(q.ojo[0] - q.obj[0], q.ojo[1] - q.obj[1], q.ojo[2] - q.obj[2]);
     var P = perspectiva(FOV * Math.PI / 180, W / H, Math.max(30, dist * 0.004), dist * 6);
     P[8] = -centroMapa();                          // corrimiento de lente: el objetivo queda en el medio del espacio del mapa
     if (W >= 760) P[9] = BAJAR;                    // y un poco más abajo, para que las cumbres no queden bajo la barra fija
-    VP = mult(P, mirar(q.ojo, q.obj, q.arriba));
-    return dist;
+    return { VP: mult(P, mirar(q.ojo, q.obj, q.arriba)), dist: dist };
+  }
+  function camara(p) {
+    var q = panTilt(pose(p)), r = matriz(q);
+    ojo = q.ojo; VP = r.VP;
+    VPfinal = giroEntrada() > 0 ? matriz(panTilt(pose(p, true))).VP : null;
+    return r.dist;
   }
   // punto del mundo → px de la portada (null si queda detrás de la cámara)
   function proyectar(x, y, z) {
@@ -385,9 +445,37 @@
       caja(out, base, B, L, L * 0.4, L * 0.34, COL);
       var techo = [base[0] + B.n[0] * L * 0.34, base[1] + B.n[1] * L * 0.34, base[2] + B.n[2] * L * 0.34];
       caja(out, techo, B, L * 0.6, L * 0.14, L * 0.02, { techo: COL.franja, frente: COL.franja, atras: COL.franja, lado: COL.franja });
-      focos.push({ B: B, L: L, base: base, b: b, frente: [x + f[0] * L * 0.55, base[1] + f[1] * L * 0.55 + L * 0.12, z + f[2] * L * 0.55], centro: [x, base[1] + L * 0.2, z] });
+      focos.push({ B: B, L: L, base: base, b: b, d: d, x: x, z: z, frente: [x + f[0] * L * 0.55, base[1] + f[1] * L * 0.55 + L * 0.12, z + f[2] * L * 0.55], centro: [x, base[1] + L * 0.2, z] });
     });
     return new Float32Array(out);
+  }
+
+  // haz de los focos (Benjamin, 14-dic: «más direccionales, no radiantes, y que sigan la orografía»): un abanico hacia
+  // adelante, muestreado sobre el relieve (cada punto toma la altura del terreno), que se apaga con la distancia y hacia
+  // los bordes. Así el haz se dobla sobre lomas y quebradas en vez de ser un halo plano alrededor del bus
+  var FARO = { largo: 5, minimo: 105, abre: 0.26,   // largo: 12 → 5 (Benjamin, 15-dic: proyectar menos, buses chicos)
+ filas: 9, cols: 6, brillo: 0.55 };
+  function conoFaro(f) {
+    var R = Math.max(FARO.minimo, f.L * FARO.largo), a0 = Math.atan2(f.d[1], f.d[0]);
+    var x0 = f.x + f.d[0] * f.L * 0.5, z0 = f.z + f.d[1] * f.L * 0.5, malla = [];
+    for (var i = 0; i <= FARO.filas; i++) {
+      var u = i / FARO.filas, dist = R * (0.04 + 0.96 * u * u * 0.6 + 0.4 * u), fila = [];   // filas más densas cerca del bus
+      for (var j = 0; j <= FARO.cols; j++) {
+        var ang = a0 + (j / FARO.cols - 0.5) * 2 * FARO.abre * (0.35 + 0.65 * Math.min(1, u * 2.5));
+        var px = x0 + Math.cos(ang) * dist, pz = z0 + Math.sin(ang) * dist;
+        fila.push(proyectar(px, alturaEn(px, pz) * EXAG + 4, pz));
+      }
+      malla.push(fila);
+    }
+    for (i = 0; i < FARO.filas; i++) for (var j = 0; j < FARO.cols; j++) {
+      var p1 = malla[i][j], p2 = malla[i][j + 1], p3 = malla[i + 1][j + 1], p4 = malla[i + 1][j];
+      if (!p1 || !p2 || !p3 || !p4) continue;
+      var u = (i + 0.5) / FARO.filas, v = Math.abs((j + 0.5) / FARO.cols - 0.5) * 2;
+      var al = FARO.brillo * Math.pow(1 - u, 1.4) * (1 - v * v * 0.85);
+      if (al < 0.004) continue;
+      cr.fillStyle = "rgba(255,232,195," + al.toFixed(3) + ")";
+      cr.beginPath(); cr.moveTo(p1[0], p1[1]); cr.lineTo(p2[0], p2[1]); cr.lineTo(p3[0], p3[1]); cr.lineTo(p4[0], p4[1]); cr.closePath(); cr.fill();
+    }
   }
 
   // ─── dibujo ───
@@ -396,12 +484,10 @@
   function pintarCielo() {
     if (!cc) return;
     cc.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var g = cc.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, TM.cielo[0]); g.addColorStop(0.55, TM.cielo[1]); g.addColorStop(1, TM.cielo[2]);
-    cc.fillStyle = g; cc.fillRect(0, 0, W, H);
-    if (tema === "oscuro") {
-      estrellas.forEach(function (e) { cc.fillStyle = "rgba(242,237,227," + e[3] + ")"; cc.fillRect(e[0] * W, e[1] * H, e[2], e[2]); });
-    } else {
+    // el cielo es ahora el fondo de la página (base.css, --fondo-pagina: estrellas de noche, curvas de nivel de día;
+    // Benjamin, 14-dic: «mismatch entre los backgrounds»): el lienzo queda transparente y sólo pone el resplandor del sol
+    cc.clearRect(0, 0, W, H);
+    if (tema !== "oscuro") {
       var az = SOL.azimut * Math.PI / 180, al = SOL.altura * Math.PI / 180, d = 200000;
       var s = proyectar(ojo[0] + Math.sin(az) * d, ojo[1] + Math.tan(al) * d, ojo[2] - Math.cos(az) * d);
       if (s) {
@@ -411,6 +497,28 @@
         cc.fillStyle = h; cc.fillRect(0, 0, W, H);
       }
     }
+  }
+  // estrellas pegadas a la montaña (Benjamin, 2026-12-17: «que las estrellas queden fijas a la montaña ... que las
+  // aceleraciones producto del motion de la cámara también afecten a las estrellas del background»). La capa de estrellas
+  // de base.css (tema oscuro) se corre con --cielo-x/--cielo-y: lo que se mueve la caja del mapa en la pantalla (el
+  // scroll y la subida de la cordillera) más lo que gira la cámara. El giro se mide con una dirección fija del cielo
+  // (la mirada de la pose de reposo): su punto en el infinito, proyectado con la cámara de reposo y con la de ahora.
+  // El avance de la cámara no las mueve (están en el infinito); su giro, su inclinación y la vuelta de entrada, sí
+  var CIELO_LEJOS = 1e6, cieloRef = null, cieloPub = "";
+  function proyectarCon(m, x, y, z) {
+    var cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+    return cw > 0 ? [(cx / cw * 0.5 + 0.5) * W, (1 - (cy / cw * 0.5 + 0.5)) * H] : null;
+  }
+  function publicarCielo() {
+    if (tema !== "oscuro" || !W) return;
+    var q0 = pose(0, true);
+    if (!cieloRef) { var v = [q0.obj[0] - q0.ojo[0], q0.obj[1] - q0.ojo[1], q0.obj[2] - q0.ojo[2]], l = Math.hypot(v[0], v[1], v[2]); cieloRef = [v[0] / l, v[1] / l, v[2] / l]; }
+    var d = cieloRef, s0 = proyectarCon(matriz(q0).VP, q0.ojo[0] + d[0] * CIELO_LEJOS, q0.ojo[1] + d[1] * CIELO_LEJOS, q0.ojo[2] + d[2] * CIELO_LEJOS),
+        s1 = proyectarCon(VP, ojo[0] + d[0] * CIELO_LEJOS, ojo[1] + d[1] * CIELO_LEJOS, ojo[2] + d[2] * CIELO_LEJOS);
+    var caja = lienzo.getBoundingClientRect(), dx = s0 && s1 ? s1[0] - s0[0] : 0, dy = s0 && s1 ? s1[1] - s0[1] : 0;
+    var x = (caja.left + dx).toFixed(1) + "px", y = (caja.top + dy).toFixed(1) + "px", c = x + y;
+    if (c === cieloPub) return; cieloPub = c;
+    raizHtml.style.setProperty("--cielo-x", x); raizHtml.style.setProperty("--cielo-y", y);
   }
   (function () {   // estrellas fijas, con semilla
     var s = 7;
@@ -456,6 +564,7 @@
     window.FlotaPortada.descenso = pCam; window.FlotaPortada.datos = pDatos;
     var dist = camara(pCam);
     pintarCielo();
+    publicarCielo();
     textos();
     gl.viewport(0, 0, lienzo.width, lienzo.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -480,6 +589,9 @@
     gl.uniform3fv(gl.getUniformLocation(pTerreno, "uPapel"), TM.papel);
     gl.uniform1f(gl.getUniformLocation(pTerreno, "uVerde"), TM.verde);
     gl.uniform1f(gl.getUniformLocation(pTerreno, "uNieve"), TM.nieve || 0);
+    gl.uniform1f(gl.getUniformLocation(pTerreno, "uPisosOn"), RES.pisos || 0);
+    if (texExpo) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texExpo); gl.activeTexture(gl.TEXTURE0); }
+    gl.uniform1i(gl.getUniformLocation(pTerreno, "uExpo"), 1);
     // en el tramo quieto el relieve se vuelve translúcido, para que los datos y la ruta manden al final (2026-10-30)
     opacMapa = 1 - MAPA_FINAL * suave(pDatos);
     // la flora y fauna se transparentan con un desfase marcado: empiezan cuando el relieve ya va en el 75 % de su cambio
@@ -525,7 +637,7 @@
     focos.forEach(function (f) {
       var q = proyectar(f.frente[0], f.frente[1], f.frente[2]); if (!q) return;
       var r = TM.focos && f.b.v > 0.3 ? 26 * ESCALA : 0, alerta = sim.exceso(f.b);
-      if (r) { var g = cr.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); g.addColorStop(0, "rgba(255,230,190,.55)"); g.addColorStop(1, "rgba(255,230,190,0)"); cr.fillStyle = g; cr.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r); }
+      if (r) { conoFaro(f); var g = cr.createRadialGradient(q[0], q[1], 0, q[0], q[1], 4); g.addColorStop(0, "rgba(255,240,215,.9)"); g.addColorStop(1, "rgba(255,230,190,0)"); cr.fillStyle = g; cr.fillRect(q[0] - 4, q[1] - 4, 8, 8); }
       if (alerta) { var c = proyectar(f.centro[0], f.centro[1], f.centro[2]); if (c) { cr.globalAlpha = tenue * veloEn(c[0], c[1], f.centro[1] / EXAG); cr.fillStyle = TM.focos ? "rgba(255,221,180,.22)" : "rgba(196,110,30,.22)"; cr.beginPath(); cr.arc(c[0], c[1], 14 * ESCALA, 0, 7); cr.fill(); cr.globalAlpha = tenue; } }
     });
     cr.globalAlpha = 1;
@@ -539,6 +651,7 @@
     vida();
     aguiluchos();
     especies();
+    if (RES.pisos > 0.01) capasEco(RES.pisos);
     if (RES.flota > 0.01) fichas(RES.flota);
     pulsos();
     if (pDatos > 0.01) chipsDatos();
@@ -551,7 +664,321 @@
   }
   // para la sección «Productos y servicios» (productos-relato.js, 2026-11-05): dónde está la nube en la pantalla (para el
   // puente que la lleva hasta allá) y el estado de los buses simulados (velocidad, exceso y si están en la geocerca)
+  // la frase «Electrónica a la altura de Chile…» de la portada se apoya en una línea de altura que llega a la cumbre más
+  // alta (Benjamin, 2026-12-14: «esta frase debe conectarse con la cima de las montañas»): se publica dónde queda la
+  // cumbre en la pantalla, relativo al bloque de texto de la portada (base.css, .con-cumbre)
+  var textoPortada = document.querySelector(".cordillera-texto"), portadaMapa = capa.closest(".portada") || capa, ultimaCumbre = "";
+  var eje = null, tLlegada = 0, exFijo = 0, exClave = "";
+  function armarEje() {
+    eje = { raiz: document.createElement("div"), marcas: [] };
+    eje.raiz.className = "eje-altura"; eje.raiz.setAttribute("aria-hidden", "true");
+    ["eje-titulo", "eje-linea", "eje-cima"].forEach(function (k) { var e = document.createElement("span"); e.className = k; eje.raiz.appendChild(e); eje[k] = e; });
+    eje["eje-titulo"].textContent = document.documentElement.lang === "en" ? "ALTITUDE (m)" : "ALTITUD (m)";
+    textoPortada.appendChild(eje.raiz);
+  }
+  // la cima que se ve más alta en la pantalla (no la de más metros: con la perspectiva, una cumbre más cercana puede
+  // quedar más arriba). Se busca en la rejilla, sólo entre los puntos visibles (dentro del lienzo y fuera del velo),
+  // y se recalcula sólo cuando cambia la cámara
+  var cimaCache = null, cimaClave = "";
+  function cimaVisible() {
+    var clave = VP ? Array.prototype.join.call(VP, ",") + "|" + W + "x" + H : "";
+    if (clave === cimaClave) return cimaCache;
+    cimaClave = clave; cimaCache = null;
+    var mejor = null;
+    for (var j = 1; j < T.nz - 1; j++) for (var i = 1; i < T.nx - 1; i++) {
+      var x = T.x0 + i * T.paso, z = T.z0 + j * T.paso, h = alturas[j * T.nx + i];
+      var p = proyectar(x, h * EXAG, z);
+      if (!p || p[0] < 0 || p[0] > W || p[1] < 0 || p[1] > H) continue;
+      if (veloEn(p[0], p[1], h) < 0.5) continue;
+      // la cima que se ve más alta, pero no en el borde mismo del relieve (en la esquina el terreno se corta subiendo)
+      // y que sea una punta: la más alta en 400 m a la redonda (Benjamin, 14-dic: la línea debe calzar con la cima a la vista)
+      if (i < 3 || j < 3 || i > T.nx - 4 || j > T.nz - 4) continue;
+      var esMax = true;
+      for (var dj = -2; dj <= 2 && esMax; dj++) for (var di = -2; di <= 2; di++) if (alturas[(j + dj) * T.nx + i + di] > h) { esMax = false; break; }
+      if (!esMax) continue;
+      if (!mejor || p[1] < mejor.y) mejor = { x: x, z: z, h: h, y: p[1] };
+    }
+    cimaCache = mejor;
+    return mejor;
+  }
+  function publicarCumbre() {
+    // durante el giro de entrada el eje se arma con la pose final, para que la cumbre y la línea no bailen
+    if (VPfinal) { var vpGiro = VP; VP = VPfinal; try { publicarCumbreCon(); } finally { VP = vpGiro; } }
+    else publicarCumbreCon();
+  }
+  function publicarCumbreCon() {
+    if (!textoPortada || !alturas || !VP) return;
+    var c0 = cimaVisible(); if (!c0) return;
+    var pc = proyectar(c0.x, c0.h * EXAG, c0.z); if (!pc) return;
+    // la frase y el eje quedan fijos en el lugar final de la cumbre: mientras la cordillera sube desde abajo (base.css,
+    // --sube-montana) se descuenta ese desplazamiento; sólo se mueve la montaña (Benjamin, 14-dic)
+    var rc = capa.getBoundingClientRect(), tr = (getComputedStyle(portadaMapa).translate || "").split(" "), ty = parseFloat(tr[1]) || 0;
+    var r = { left: rc.left, top: rc.top - ty }, rt = textoPortada.getBoundingClientRect();
+    var cx = Math.round(r.left + pc[0] - rt.left), cy = Math.round(r.top + pc[1] - rt.top);
+    var frase = textoPortada.querySelector(".alcance"), fin = frase ? frase.getBoundingClientRect().right - rt.left : 0;
+    // junto a la frase, dejando lugar a las etiquetas; se mide una vez por tamaño de pantalla, para que el eje no salte
+    // cuando «altura» pasa a negrita y la frase se ensancha
+    // (se sigue midiendo hasta que la cumbre llega; desde ahí queda fijo, salvo que cambie el tamaño de la pantalla)
+    var claveEx = W + "x" + H;
+    if (!tLlegada || claveEx !== exClave) { exClave = claveEx; exFijo = Math.round(fin + 100); }
+    var ex = exFijo;
+    // animación al revelarse la frase (Benjamin, 14-dic: «quiero que la altura suba hasta llegar a la de la cima»): el
+    // rótulo de la cima parte en 0 m al pie del eje y sube contando hasta la cima; las marcas se encienden a su paso y
+    // al final la línea horizontal se estira hasta la cumbre y aparece el punto
+    // el rótulo lo define la cumbre (Benjamin, 14-dic): mientras la cordillera sube (base.css, --sube-montana), el valor
+    // del eje es la altitud a la que está la cumbre en ese momento, leída en el eje fijo; al llegar, la línea se estira
+    var revelada = document.documentElement.classList.contains("portada-revelada"), ahora = performance.now();
+    var yAhora = cy + ty, clave = [cx, cy, ex, W, H, Math.round(ty), tLlegada ? Math.min(1, (ahora - tLlegada) / 550).toFixed(3) : 0].join(",");
+    if (clave === ultimaCumbre) return; ultimaCumbre = clave;
+    textoPortada.style.setProperty("--cumbre-x", cx + "px"); textoPortada.style.setProperty("--cumbre-y", cy + "px");
+    textoPortada.classList.add("con-cumbre");
+    if (!eje) armarEje();
+    // eje a escala (Benjamin, 14-dic): cada marca va a la altura real que tiene esa altitud sobre la vertical de la cima,
+    // con un paso parejo (500, 1.000 o 2.000 m) que deje al menos 26 px entre marcas; la cima se rotula aparte y las
+    // marcas que quedan pegadas a ella van sin número
+    var fmt = function (m) { return Math.round(m).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "es-CL") + " m"; };
+    var yDe = function (m) { var p = proyectar(c0.x, m * EXAG, c0.z); return p ? Math.round(r.top + p[1] - rt.top) : null; };
+    var paso = [500, 1000, 2000, 5000].filter(function (d) { return yDe(c0.h - d) - cy >= 26; })[0] || 5000;
+    var marcas = [{ m: c0.h, y: cy, cima: true }];
+    for (var a = Math.floor(c0.h / paso) * paso; a >= 0; a -= paso) {
+      var y = yDe(a); if (y === null || y + rt.top > innerHeight - 30) break;   // hasta el pie de la pantalla
+      marcas.push({ m: a, y: y, mudo: y - cy < 20 });
+    }
+    var yUlt = marcas[marcas.length - 1].y, base = marcas[marcas.length - 1].m;
+    var pSube = revelada ? Math.min(1, Math.max(0, (yUlt - yAhora) / Math.max(1, yUlt - cy))) : 0;
+    if (revelada && ty < 0.5 && !tLlegada) tLlegada = ahora;
+    var pLinea = tLlegada ? Math.min(1, (ahora - tLlegada) / 550) : 0;
+    var vSube = base + (c0.h - base) * pSube, ySube = Math.round(yUlt - (yUlt - cy) * pSube);
+    marcas.forEach(function (mk, n) {
+      var el = eje.marcas[n];
+      if (!el) { el = document.createElement("span"); eje.raiz.appendChild(el); eje.marcas[n] = el; }
+      el.className = "eje-marca" + (mk.cima ? " cima" : "") + (mk.mudo ? " muda" : "") + (mk.cima || vSube >= mk.m ? " pasada" : "");
+      var texto = mk.mudo ? "" : mk.cima ? fmt(pSube < 1 ? Math.round(vSube / 10) * 10 : mk.m) : fmt(mk.m);
+      if (el.textContent !== texto) el.textContent = texto;
+      el.style.display = ""; el.style.left = ex + "px"; el.style.top = (mk.cima ? ySube : mk.y) + "px";
+    });
+    for (var n = marcas.length; n < eje.marcas.length; n++) eje.marcas[n].style.display = "none";
+    var t = eje["eje-titulo"]; t.style.left = ex + "px"; t.style.top = (ySube - 22) + "px";
+    var l = eje["eje-linea"]; l.style.left = ex + "px"; l.style.top = (ySube - 16) + "px"; l.style.height = Math.max(0, yUlt - ySube + 22) + "px";
+    var e2 = 1 - Math.pow(1 - pLinea, 3), c = eje["eje-cima"];
+    c.style.left = ex + "px"; c.style.top = cy + "px"; c.style.width = Math.max(0, (cx - ex) * e2) + "px";
+    c.classList.toggle("llego", pLinea >= 1);
+    eje.raiz.classList.toggle("reposa", pLinea >= 1);   // terminada la animación, eje y línea al 50 % (base.css; Benjamin, 14-dic)
+    textoPortada.classList.toggle("cima-alcanzada", pLinea > 0);   // «altura» pasa al cobre cuando aparece la línea (base.css)
+  }
+  // leyenda de los pisos de vegetación: cuántas especies y registros de datos/especies-h25.js caen en cada piso, según
+  // la altitud del relieve en el punto de cada registro (Benjamin, 14-dic, opción 2)
+  var PISOS = [["Bosque esclerófilo", "bajo 1.800 m", 0, 1800, "#66894a"], ["Matorral andino", "1.800–2.700 m", 1800, 2700, "#d0a85c"],
+    ["Estepa altoandina", "sobre 2.700 m", 2700, 1e9, "#9a9ecc"]], leyendaPisos = null;
+  function armarLeyendaPisos() {
+    var esp = PISOS.map(function () { return {}; }), reg = PISOS.map(function () { return 0; });
+    ESP.forEach(function (e) {
+      (e.r || []).forEach(function (r) {
+        var h = alturaEn(r[0], r[1]), k = h < 1800 ? 0 : h < 2700 ? 1 : 2;
+        esp[k][e.s || e.n] = 1; reg[k] += r[7] || 1;
+      });
+    });
+    var caja = document.createElement("aside"); caja.className = "pisos-leyenda"; caja.setAttribute("aria-hidden", "true");
+    var html = "<small>Pisos de vegetación</small><ol>";
+    PISOS.forEach(function (p, k) {
+      html += '<li data-foco="piso:' + k + '"><i style="background:' + p[4] + '"></i><b>' + p[0] + "</b><span>" + p[1] + "</span><em>" +
+        Object.keys(esp[k]).length + " especies · " + reg[k].toLocaleString("es-CL") + " registros</em></li>";
+    });
+    // registros por mes (Benjamin, 15-dic, tarde: reemplaza el rango de altitud por especie): 12 barras, el mes en curso en cobre
+    var porMes = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    ESP.forEach(function (e) { (e.r || []).forEach(function (r) { var m = +String(r[2]).slice(5, 7); if (m >= 1 && m <= 12) porMes[m - 1] += r[7] || 1; }); });
+    var maxMes = Math.max.apply(null, porMes) || 1, An = 120, Al = 30, paso = An / 12;
+    var svg = '<svg class="meses" viewBox="0 0 ' + An + " " + Al + '" preserveAspectRatio="none" aria-hidden="true">';
+    porMes.forEach(function (v, k) {
+      var h = Math.max(1, v / maxMes * Al);
+      svg += '<g data-foco="mes:' + (k + 1) + '" data-rotulo="' + MESES[k] + ": " + v.toLocaleString("es-CL") + ' registros"><rect class="golpe" x="' + (k * paso).toFixed(1) + '" y="0" width="' + paso.toFixed(1) + '" height="' + Al + '"/>' +
+        '<rect class="' + (k + 1 === MES_ECO ? "ahora" : "mes") + '" x="' + (k * paso + 1).toFixed(1) + '" y="' + (Al - h).toFixed(1) + '" width="' + (paso - 2).toFixed(1) +
+        '" height="' + h.toFixed(1) + '" rx="1"/></g>';
+    });
+    svg += "</svg>";
+    var endem = ESP.filter(function (e) { return e.o === "endémica"; }).length, amen = ESP.filter(function (e) { return e.rce; }).length;
+    // 3) temporada: qué especies se han registrado en el mes en curso, las tres con más registros
+    var delMes = {};
+    ESP.forEach(function (e) { (e.r || []).forEach(function (r) { if (+String(r[2]).slice(5, 7) === MES_ECO) delMes[e.n] = (delMes[e.n] || 0) + (r[7] || 1); }); });
+    var topMes = Object.keys(delMes).sort(function (p, q) { return delMes[q] - delMes[p]; });
+    var lineaMes = topMes.length ? '<p class="dato">En ' + MESES[MES_ECO - 1] + " se han registrado " + topMes.length + " especies; las más vistas: " +
+      topMes.slice(0, 3).map(function (n) { return '<span data-foco="esp:' + n + '">' + n.toLowerCase() + "</span>"; }).join(", ") + ".</p>" : "";
+    html += '</ol><div class="fila"><div class="rangos-caja"><span>Registros por mes</span>' + svg + '<span class="ejes"><i>E</i><i>F</i><i>M</i><i>A</i><i>M</i><i>J</i><i>J</i><i>A</i><i>S</i><i>O</i><i>N</i><i>D</i></span></div><div>' +
+      '<p class="dato"><span data-foco="endem">' + endem + " de " + ESP.length + ' especies son endémicas de Chile</span>; <span data-foco="rce">' + amen + " tienen categoría de amenaza (RCE)</span>.</p>" + lineaMes +
+      '<p class="clave"><span><i class="c-punto"></i>registro</span><span><i class="c-amen"></i>amenazada</span><span><i class="c-agua"></i>quebrada</span><span><i class="c-umbria"></i>umbría</span><span><i class="c-mes"></i>visto en ' + MESES[MES_ECO - 1] + '</span><span><i class="c-nieve"></i>nieve invernal</span></p></div></div>';
+    caja.innerHTML = html + "<p class=\"fuente\">Registros de iNaturalist y GBIF. Límites aproximados.</p>";
+    (capa.closest(".portada") || document.body).appendChild(caja);
+    leyendaPisos = caja;
+    // la leyenda como hipervínculos (Benjamin, 17-dic: «si hacemos hover sobre pato de torrente, este sea resaltado en el
+    // mapa ... quizás expande esto a los meses»): un piso, una especie, un mes, las endémicas o las amenazadas encienden sus
+    // registros en el mapa (focoEco, capasEco) y apagan el resto. El rótulo de los meses dice el mes y sus registros
+    var rotMeses = caja.querySelector(".rangos-caja > span"), rotBase = rotMeses ? rotMeses.textContent : "";
+    function foco(el) {
+      var f = el ? el.getAttribute("data-foco").split(":") : null;
+      focoEco = f ? { tipo: f[0], v: f[0] === "esp" ? f.slice(1).join(":") : +f[1] } : null;
+      caja.querySelectorAll("[data-foco].activo").forEach(function (a) { a.classList.remove("activo"); });
+      if (el) el.classList.add("activo");
+      if (rotMeses) rotMeses.textContent = el && f[0] === "mes" ? el.getAttribute("data-rotulo") : rotBase;
+      if (quieto || !window.FlotaCicloAndando) paso(0);
+    }
+    caja.addEventListener("pointerover", function (ev) { var el = ev.target.closest && ev.target.closest("[data-foco]"); if (el) foco(el); });
+    caja.addEventListener("pointerout", function (ev) {
+      var el = ev.target.closest && ev.target.closest("[data-foco]"), a = ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest("[data-foco]");
+      if (el && a !== el) foco(a || null);
+    });
+  }
+  // ─── capas ecológicas de «Diseño e investigación» (Benjamin, 15-dic: «más info pero más sutil»; se agregan todas y
+  // después se poda) ───
+  // 1) cada registro de iNaturalist/GBIF es una mota tenue sobre el relieve; cerca del cursor se enciende y el más
+  //    cercano dice qué especie es y a qué altura;
+  // 4) las especies con categoría de amenaza (RCE) llevan un anillo cobre fino;
+  // 5) quebradas: el agua que escurre sobre la rejilla (acumulación de flujo D8), en líneas azules muy tenues.
+  // (2, la exposición, va en el shader; 3 y 6, los rangos de altitud y el endemismo, en la leyenda)
+  var ECO = null, ecoClave = "", ecoProy = null, focoEco = null;   // focoEco: lo que se apunta en la leyenda
+  function enFoco(p) {
+    var f = focoEco;
+    return f.tipo === "esp" ? p.esp === f.v : f.tipo === "mes" ? p.mes === f.v : f.tipo === "piso" ? p.piso === f.v : f.tipo === "endem" ? p.endem : f.tipo === "rce" ? !!p.rce : false;
+  }
+  var TINTA_ECO = { claro: "0,16,79", oscuro: "242,237,227" }, COBRE_ECO = { claro: "163,86,28", oscuro: "224,160,102" },
+      AGUA_ECO = { claro: "52,112,190", oscuro: "130,175,230" }, NIEVE_COL = { claro: "255,255,255", oscuro: "226,234,246" };
+  // 3) temporada (Benjamin, 15-dic): los registros hechos en el mes en curso se marcan más; 5) cota de nieve invernal,
+  // aproximada para Chile central a esta latitud (por confirmar)
+  var MES_ECO = new Date().getMonth() + 1, NIEVE_ECO = 2000,
+      MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+      MES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  function armarEco() {
+    var puntos = [];
+    ESP.forEach(function (e) {
+      (e.r || []).forEach(function (r) {
+        var h = alturaEn(r[0], r[1]);
+        puntos.push({ x: r[0], z: r[1], h: h, n: r[7] || 1, esp: e.n, rce: e.rce ? e.rce.split(" ")[0] : "", mes: +String(r[2]).slice(5, 7), anio: String(r[2]).slice(0, 4),
+          piso: h < 1800 ? 0 : h < 2700 ? 1 : 2, endem: e.o === "endémica" });
+      });
+    });
+    // quebradas: cada celda entrega su agua a la vecina más baja; las celdas con mucha agua acumulada son cauces
+    var nx = T.nx, nz = T.nz, a = alturas, N = nx * nz, orden = new Uint32Array(N), acc = new Float32Array(N), baja = new Int32Array(N);
+    for (var k = 0; k < N; k++) { orden[k] = k; acc[k] = 1; }
+    Array.prototype.sort.call(orden, function (p, q) { return a[q] - a[p]; });
+    for (var o = 0; o < N; o++) {
+      var c = orden[o], i = c % nx, j = (c - i) / nx, mejor = -1, caida = 0;
+      for (var dj = -1; dj <= 1; dj++) for (var di = -1; di <= 1; di++) {
+        if (!di && !dj) continue;
+        var ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+        var v = jj * nx + ii, d = (a[c] - a[v]) / (di && dj ? 1.414 : 1);
+        if (d > caida) { caida = d; mejor = v; }
+      }
+      baja[c] = mejor; if (mejor >= 0) acc[mejor] += acc[c];
+    }
+    var cauces = [], UMBRAL = 60;
+    for (k = 0; k < N; k++) {
+      if (acc[k] < UMBRAL || baja[k] < 0) continue;
+      var b = baja[k], ik = k % nx, jk = (k - ik) / nx, ib = b % nx, jb = (b - ib) / nx;
+      cauces.push([T.x0 + ik * T.paso, a[k], T.z0 + jk * T.paso, T.x0 + ib * T.paso, a[b], T.z0 + jb * T.paso, Math.log(acc[k] / UMBRAL + 1)]);
+    }
+    // 5) línea de nieve invernal (Benjamin, 15-dic): la curva de NIEVE_ECO m sobre la rejilla (marching squares); cada
+    //    tramo deja un punto en su centro, así la curva se lee como una línea punteada fina
+    var nieve = [];
+    for (var jj2 = 0; jj2 < nz - 1; jj2++) for (var ii2 = 0; ii2 < nx - 1; ii2++) {
+      var e4 = [[0, 0], [1, 0], [1, 1], [0, 1]], cruces = [];
+      for (var q = 0; q < 4; q++) {
+        var A = e4[q], B = e4[(q + 1) % 4], ha = a[(jj2 + A[1]) * nx + ii2 + A[0]], hb = a[(jj2 + B[1]) * nx + ii2 + B[0]];
+        if ((ha < NIEVE_ECO) !== (hb < NIEVE_ECO)) { var f = (NIEVE_ECO - ha) / (hb - ha); cruces.push([ii2 + A[0] + (B[0] - A[0]) * f, jj2 + A[1] + (B[1] - A[1]) * f]); }
+      }
+      for (q = 0; q + 1 < cruces.length; q += 2) nieve.push([T.x0 + (cruces[q][0] + cruces[q + 1][0]) / 2 * T.paso, T.z0 + (cruces[q][1] + cruces[q + 1][1]) / 2 * T.paso]);
+    }
+    ECO = { puntos: puntos, cauces: cauces, acc: acc, baja: baja, umbral: UMBRAL, nieve: nieve };
+  }
+  function capasEco(R) {
+    if (!alturas) return;
+    if (!ECO) armarEco();
+    var clave = Array.prototype.join.call(VP, ",") + W + "x" + H;
+    if (clave !== ecoClave) {                      // se proyecta sólo cuando la cámara cambia
+      ecoClave = clave;
+      ecoProy = {
+        puntos: ECO.puntos.map(function (p) {
+          var y = p.h * EXAG + 6, q = proyectar(p.x, y, p.z); if (!q) return null;
+          var v = veloEn(q[0], q[1], p.h); if (v < 0.3 || !aLaVista(p.x, y, p.z)) return null;   // nada sobre el papel del velo
+          return { q: q, v: v, p: p };
+        }).filter(Boolean),
+        cauces: ECO.cauces.map(function (c) {
+          var q1 = proyectar(c[0], c[1] * EXAG + 3, c[2]), q2 = proyectar(c[3], c[4] * EXAG + 3, c[5]); if (!q1 || !q2) return null;
+          var v = veloEn(q1[0], q1[1], c[1]); if (v < 0.3) return null;
+          return [q1, q2, c[6], v];
+        }).filter(Boolean),
+        nieve: ECO.nieve.map(function (n) {
+          var y = NIEVE_ECO * EXAG + 4, q = proyectar(n[0], y, n[1]); if (!q) return null;
+          var v = veloEn(q[0], q[1], NIEVE_ECO); if (v < 0.3 || !aLaVista(n[0], y, n[1])) return null;
+          return [q[0], q[1], v];
+        }).filter(Boolean)
+      };
+      // el rótulo de la nieve va en el punto de la curva más cercano al centro de la vista
+      var mejorN = null, dN = 1e9;
+      ecoProy.nieve.forEach(function (n) { var d = Math.hypot(n[0] - W * 0.58, n[1] - H * 0.5); if (d < dN && n[2] > 0.8) { dN = d; mejorN = n; } });
+      ecoProy.rotNieve = mejorN;
+    }
+    var tinta = TINTA_ECO[tema] || TINTA_ECO.oscuro, cobre = COBRE_ECO[tema] || COBRE_ECO.oscuro, agua = AGUA_ECO[tema] || AGUA_ECO.oscuro;
+    cr.save(); cr.lineCap = "round";
+    ecoProy.cauces.forEach(function (c) {
+      cr.strokeStyle = "rgba(" + agua + "," + (Math.min(0.6, 0.24 + 0.12 * c[2]) * R * c[3]).toFixed(3) + ")";
+      cr.lineWidth = Math.min(2.2, 0.5 + 0.35 * c[2]);
+      cr.beginPath(); cr.moveTo(c[0][0], c[0][1]); cr.lineTo(c[1][0], c[1][1]); cr.stroke();
+    });
+    var nv = NIEVE_COL[tema] || NIEVE_COL.oscuro;
+    ecoProy.nieve.forEach(function (n) {
+      cr.fillStyle = "rgba(" + nv + "," + (0.75 * R * n[2]).toFixed(3) + ")";
+      cr.fillRect(n[0] - 0.7, n[1] - 0.7, 1.4, 1.4);
+    });
+    if (ecoProy.rotNieve) {
+      var rn = ecoProy.rotNieve;
+      cr.font = "italic 400 10.5px 'DM Sans', sans-serif"; cr.textBaseline = "bottom";
+      cr.lineWidth = 3; cr.strokeStyle = tema === "claro" ? "rgba(60,70,60," + (0.35 * R).toFixed(3) + ")" : "rgba(1,3,15," + (0.6 * R).toFixed(3) + ")";
+      cr.strokeText("nieve en invierno · ~2.000 m", rn[0] + 6, rn[1] - 4);
+      cr.fillStyle = "rgba(" + nv + "," + (0.95 * R).toFixed(3) + ")"; cr.fillText("nieve en invierno · ~2.000 m", rn[0] + 6, rn[1] - 4);
+    }
+    var cerca = null, dCerca = 16, latido = quieto ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 260), enfocados = [];
+    ecoProy.puntos.forEach(function (o) {
+      var d = cursor ? Math.hypot(o.q[0] - cursor[0], o.q[1] - cursor[1]) : 1e9, luz = Math.max(0, 1 - d / 90);
+      if (focoEco) {                                // con algo apuntado en la leyenda: lo suyo resalta y el resto se apaga
+        if (enFoco(o.p)) { enfocados.push(o); return; }
+        cr.fillStyle = "rgba(" + tinta + "," + (0.12 * R * o.v).toFixed(3) + ")";
+        cr.beginPath(); cr.arc(o.q[0], o.q[1], 1, 0, 7); cr.fill();
+        return;
+      }
+      if (d < dCerca) { dCerca = d; cerca = o; }
+      var deMes = o.p.mes === MES_ECO;
+      var al = (0.3 + 0.6 * luz + (deMes ? 0.3 : 0)) * R * o.v, r = 1.1 + 0.9 * luz + Math.min(1, Math.log(o.p.n) * 0.4) + (deMes ? 0.7 : 0);
+      cr.fillStyle = "rgba(" + tinta + "," + al.toFixed(3) + ")";
+      cr.beginPath(); cr.arc(o.q[0], o.q[1], r, 0, 7); cr.fill();
+      if (deMes) {                                 // visto en este mes: un halo fino del color del papel, que lo despega
+        cr.strokeStyle = (tema === "claro" ? "rgba(246,247,240," : "rgba(226,234,246,") + (0.8 * R * o.v).toFixed(3) + ")"; cr.lineWidth = 1;
+        cr.beginPath(); cr.arc(o.q[0], o.q[1], r + 1, 0, 7); cr.stroke();
+      }
+      if (o.p.rce) {
+        cr.strokeStyle = "rgba(" + cobre + "," + ((0.55 + 0.4 * luz) * R * o.v).toFixed(3) + ")"; cr.lineWidth = 1;
+        cr.beginPath(); cr.arc(o.q[0], o.q[1], r + 2.6, 0, 7); cr.stroke();
+      }
+    });
+    enfocados.forEach(function (o) {                // encima de todo: el punto en cobre, con un halo que late
+      var r = 2.4 + Math.min(1.4, Math.log(o.p.n) * 0.5);
+      cr.fillStyle = "rgba(" + cobre + "," + (0.95 * R).toFixed(3) + ")";
+      cr.beginPath(); cr.arc(o.q[0], o.q[1], r, 0, 7); cr.fill();
+      cr.strokeStyle = "rgba(" + cobre + "," + ((0.25 + 0.35 * latido) * R).toFixed(3) + ")"; cr.lineWidth = 1.2;
+      cr.beginPath(); cr.arc(o.q[0], o.q[1], r + 3 + 2 * latido, 0, 7); cr.stroke();
+    });
+    if (cerca) {                                    // el registro más cercano al cursor: especie, altitud y categoría
+      var txt = cerca.p.esp + " · " + Math.round(cerca.p.h).toLocaleString("es-CL") + " m" + (cerca.p.rce ? " · " + cerca.p.rce : "") +
+        (cerca.p.mes ? " · " + MES_CORTO[cerca.p.mes - 1] + " " + cerca.p.anio : "");
+      cr.font = "500 11px 'DM Sans', sans-serif"; cr.textBaseline = "middle";
+      var tx = cerca.q[0] + 9, ty = cerca.q[1] - 9;
+      cr.lineWidth = 3; cr.strokeStyle = tema === "claro" ? "rgba(235,238,236,.85)" : "rgba(1,3,15,.85)"; cr.strokeText(txt, tx, ty);
+      cr.fillStyle = "rgba(" + (cerca.p.rce ? cobre : tinta) + "," + (0.95 * R).toFixed(3) + ")"; cr.fillText(txt, tx, ty);
+    }
+    cr.restore();
+  }
   function publicarEstado() {
+    if (RES.pisos > 0.01 && !leyendaPisos && alturas && ESP.length) armarLeyendaPisos();
+    if (leyendaPisos) { leyendaPisos.style.opacity = RES.pisos.toFixed(3); leyendaPisos.style.visibility = RES.pisos > 0.01 ? "visible" : "hidden"; }
+    publicarCumbre();
     var sw = posSwitch(), r = capa.getBoundingClientRect(), G = datosGeocerca();   // la nube se dibuja en la capa 2D
     window.SACEL_MAPA = {
       nube: sw ? { x: r.left + sw.x, y: r.top + sw.y, esc: sw.esc, vis: sw.vis } : null,
@@ -563,18 +990,36 @@
   }
 
   // ─── etiquetas del panorama que señalan en el mapa (index.html, .haceres [data-resalta]): flota, nube o bus ───
-    var RES = { flota: 0, nube: 0, bus: 0, iot: 0, ruta: 0 }, META = { flota: 0, nube: 0, bus: 0, iot: 0, ruta: 0, especies: 0 }, tRes = 0;
-  [].forEach.call(document.querySelectorAll("[data-resalta]"), function (el) {
-    var ks = el.getAttribute("data-resalta").split(/\s+/);        // una etiqueta puede señalar varias cosas («flota nube»)
+    var RES = { flota: 0, nube: 0, bus: 0, iot: 0, ruta: 0, pisos: 0 }, META = { flota: 0, nube: 0, bus: 0, iot: 0, ruta: 0, especies: 0, pisos: 0 }, tRes = 0;
+  // la tarjeta que manda: la del mouse o el foco; si no, «Diseño e investigación» anclada; si no, la del recorrido con
+  // Av Pág (tarjetaN). Las otras quedan difuminadas y sólo la activa muestra su texto (base.css, .activa y .atenuada)
+  var lisRes = [].slice.call(document.querySelectorAll(".haceres [data-resalta]")), hoverLi = null, tourLi = null;
+  function claves(li) { return li.getAttribute("data-resalta").split(/\s+/); }        // una etiqueta puede señalar varias cosas («flota nube»)
+  function esEsp(li) { var ks = claves(li); return ks.indexOf("especies") >= 0 || ks.indexOf("pisos") >= 0; }
+  function aplicarRes(dibujar) {
+    Object.keys(META).forEach(function (k) { META[k] = 0; });
+    var li = hoverLi || (ancladoEsp ? lisRes.filter(esEsp)[0] : null) || (mapaQuieto() ? tourLi : null);
+    if (li) claves(li).forEach(function (k) { META[k] = 1; });
+    lisRes.forEach(function (l) { l.classList.toggle("activa", l === li); l.classList.toggle("atenuada", !!li && l !== li); });
+    if (dibujar !== false && W > 0) paso(0);   // W: ya medido (FlotaCiclo llama al scroll antes de medir)
+  }
+  var tourClave = "";
+  function tarjetas() {
+    tourLi = tarjetaN > 0 ? lisRes[tarjetaN - 1] || null : null;
+    var c = tarjetaN + "|" + mapaQuieto();
+    if (c === tourClave) return; tourClave = c;
+    aplicarRes(quieto || !window.FlotaCicloAndando);
+  }
+  lisRes.forEach(function (el) {
     var espera = 0;
-    function activar() { espera = 0; if (ancladoEsp && ks.indexOf("especies") < 0) { ancladoEsp = false; META.especies = 0; } ks.forEach(function (k) { META[k] = 1; }); paso(0); }
+    function activar() { espera = 0; if (ancladoEsp && !esEsp(el)) ancladoEsp = false; hoverLi = el; aplicarRes(); }
     // con «Diseño e investigación» anclado, cruzar otra etiqueta camino al mapa no la cambia: hay que detenerse 0,35 s
-    function on(ev) { if (ancladoEsp && ks.indexOf("especies") < 0 && ev && ev.type === "mouseenter") { espera = setTimeout(activar, 350); return; } activar(); }
-    function off() { if (espera) { clearTimeout(espera); espera = 0; return; } ks.forEach(function (k) { META[k] = 0; }); paso(0); }
+    function on(ev) { if (ancladoEsp && !esEsp(el) && ev && ev.type === "mouseenter") { espera = setTimeout(activar, 350); return; } activar(); }
+    function off() { if (espera) { clearTimeout(espera); espera = 0; return; } if (hoverLi === el) hoverLi = null; aplicarRes(); }
     el.addEventListener("mouseenter", on);
     el.addEventListener("mouseleave", function (ev) {
       // «Diseño e investigación»: si el cursor sale hacia el mapa, los detalles siguen y el rótulo lo acompaña
-      if (ks.indexOf("especies") >= 0 && ev.clientX > el.getBoundingClientRect().right - 4) { bordeEsp = el.getBoundingClientRect().right; ancladoEsp = true; paso(0); return; }
+      if (esEsp(el) && ev.clientX > el.getBoundingClientRect().right - 4) { bordeEsp = el.getBoundingClientRect().right; ancladoEsp = true; if (hoverLi === el) hoverLi = null; aplicarRes(); return; }
       off();
     });
     el.addEventListener("focus", on); el.addEventListener("blur", off);
@@ -663,7 +1108,7 @@
       var tinta = claro ? "#00104f" : "#f2ede3", tinta2 = claro ? "rgba(0,16,79,.68)" : "rgba(242,237,227,.72)";
       var alerta = estado === "Sobre el límite", acento = claro ? "#8f5213" : "#d99a55";
       cr.textBaseline = "alphabetic";
-      cr.font = "600 12.5px 'DM Sans', sans-serif"; cr.fillStyle = tinta; cr.fillText("Bus " + (o.i + 1) + " · H-25, " + sube, x + 12, y + 20);
+      cr.font = "600 12.5px 'DM Sans', sans-serif"; cr.fillStyle = tinta; cr.fillText("Bus " + (o.i + 1) + " · " + sube, x + 12, y + 20);
       cr.font = "600 20px 'DM Sans', sans-serif"; cr.fillStyle = alerta ? acento : tinta; cr.fillText(kmh + " km/h", x + 12, y + 44);
       var wv = cr.measureText(kmh + " km/h").width;
       cr.font = "400 11.5px 'DM Sans', sans-serif"; cr.fillStyle = tinta2; cr.fillText("límite " + lim, x + 18 + wv, y + 44);
@@ -1113,7 +1558,7 @@
     cr.save(); redondeado(x, y, AN, AL, 10); cr.clip(); cr.fillStyle = claro ? "#8f5213" : "#d99a55"; cr.fillRect(x, y, 4, AL); cr.restore();
     var tinta = claro ? "#00104f" : "#f2ede3", tinta2 = claro ? "rgba(0,16,79,.68)" : "rgba(242,237,227,.72)";
     cr.textAlign = "left"; cr.textBaseline = "alphabetic";
-    cr.font = "600 12.5px 'DM Sans', sans-serif"; cr.fillStyle = tinta; cr.fillText("Geocerca · H-25, km " + G.km, x + 12, y + 20);
+    cr.font = "600 12.5px 'DM Sans', sans-serif"; cr.fillStyle = tinta; cr.fillText("Geocerca · km " + G.km, x + 12, y + 20);
     cr.font = "600 11.5px 'DM Sans', sans-serif"; cr.fillStyle = tinta;
     var lin = (dentro === 1 ? "1 bus dentro" : dentro + " buses dentro") + " · límite " + G.lim + " km/h";
     cr.fillText(lin, x + 12, y + 39);
@@ -1320,9 +1765,9 @@
   document.addEventListener("pointermove", function (ev) {
     var b = lienzo.getBoundingClientRect(); cursor = [ev.clientX - b.left, ev.clientY - b.top];
     // el resalte sigue mientras el cursor recorre el mapa; se suelta al volver a la columna del texto
-    if (ancladoEsp && (ev.clientX < bordeEsp - 4 || pCam > 0.1)) { ancladoEsp = false; META.especies = 0; paso(0); }
+    if (ancladoEsp && (ev.clientX < bordeEsp - 4 || pCam > 0.1)) { ancladoEsp = false; aplicarRes(); }
   }, { passive: true });
-  document.addEventListener("pointerleave", function () { if (ancladoEsp) { ancladoEsp = false; META.especies = 0; paso(0); } });
+  document.addEventListener("pointerleave", function () { if (ancladoEsp) { ancladoEsp = false; aplicarRes(); } });
   // las 9 plantas, del mismo tamaño de juguete; g (0–1) lleva la copa del tono del relieve al color de su grupo
   function silueta(o, q, f, C, fn, g) {
     var x = q[0], y = q[1], k = f * o.t, cg = C.grupos[GRUPO[o.tipo]];
@@ -1737,30 +2182,95 @@
     var f = (L - tr.acum[a]) / ((tr.acum[b] - tr.acum[a]) || 1);
     return [tr.pts[a][0] + (tr.pts[b][0] - tr.pts[a][0]) * f, tr.pts[a][1] + (tr.pts[b][1] - tr.pts[a][1]) * f];
   }
+  // con «Diseño e investigación» (Benjamin, 15-dic) la bandada va y vuelve por la quebrada con más registros de tricahue:
+  // la celda de cauce con más registros a menos de 700 m, y desde ahí el cauce aguas arriba (por el afluente de más agua)
+  // y aguas abajo, unas 30 celdas para cada lado. También de noche, como el aguilucho
+  var tramoTri = null, tramoTriRev = null;
+  function armarTramoTri() {
+    if (!ECO) armarEco();
+    var tri = ESP.filter(function (e) { return e.c === "tricahue" || /tricahue/i.test(e.n); })[0]; if (!tri) return false;
+    var nx = T.nx, acc = ECO.acc, baja = ECO.baja, mejor = -1, pMejor = 0, R = 700;
+    for (var k = 0; k < acc.length; k++) {
+      if (acc[k] < ECO.umbral) continue;
+      var x = T.x0 + (k % nx) * T.paso, z = T.z0 + Math.floor(k / nx) * T.paso, p = 0;
+      var qv = proyectar(x, acc && alturas[k] * EXAG, z); if (!qv || veloEn(qv[0], qv[1], alturas[k]) < 0.7) continue;   // sólo quebradas a la vista
+      tri.r.forEach(function (r) { if (Math.abs(r[0] - x) < R && Math.abs(r[1] - z) < R && Math.hypot(r[0] - x, r[1] - z) < R) p += r[7] || 1; });
+      if (p > pMejor) { pMejor = p; mejor = k; }
+    }
+    if (mejor < 0) return false;
+    var arriba = [], c = mejor;
+    for (var n = 0; n < 35; n++) {                 // aguas arriba: la vecina que desagua aquí con más agua acumulada
+      var ci = c % nx, cj = Math.floor(c / nx), sig = -1, aSig = 3;
+      for (var d = 0; d < 8; d++) {
+        var ii = ci + VEC8[d][0], jj = cj + VEC8[d][1]; if (ii < 0 || jj < 0 || ii >= nx || jj >= T.nz) continue;
+        var v = jj * nx + ii; if (baja[v] === c && acc[v] > aSig) { aSig = acc[v]; sig = v; }
+      }
+      if (sig < 0) break; arriba.push(sig); c = sig;
+    }
+    // aguas abajo, como descenso(): la vecina más baja sin volver atrás, cruzando planos y pozos de hasta 25 m
+    var abajo = [], visto = {}; c = mejor; visto[c] = 1;
+    arriba.forEach(function (v) { visto[v] = 1; });
+    for (n = 0; n < 35; n++) {
+      var ci2 = c % nx, cj2 = Math.floor(c / nx), sig2 = -1, hSig = Infinity;
+      for (var d2 = 0; d2 < 8; d2++) {
+        var i2 = ci2 + VEC8[d2][0], j2 = cj2 + VEC8[d2][1]; if (i2 < 1 || j2 < 1 || i2 > nx - 2 || j2 > T.nz - 2) continue;
+        var v2 = j2 * nx + i2; if (visto[v2]) continue;
+        if (alturas[v2] < hSig) { hSig = alturas[v2]; sig2 = v2; }
+      }
+      if (sig2 < 0 || hSig > alturas[c] + 25) break;
+      visto[sig2] = 1; abajo.push(sig2); c = sig2;
+    }
+    var celdas = arriba.reverse().concat([mejor], abajo);
+    var pts = celdas.map(function (c) { return [T.x0 + (c % nx) * T.paso, T.z0 + Math.floor(c / nx) * T.paso]; }), lisa = [], acum = [0];
+    for (n = 0; n < pts.length; n++) {
+      var sx = 0, sz = 0, m = 0;
+      for (var w = -3; w <= 3; w++) { var q = pts[Math.max(0, Math.min(pts.length - 1, n + w))]; sx += q[0]; sz += q[1]; m++; }
+      lisa.push([sx / m, sz / m]);
+      if (n) acum.push(acum[n - 1] + Math.hypot(lisa[n][0] - lisa[n - 1][0], lisa[n][1] - lisa[n - 1][1]));
+    }
+    var L = acum[acum.length - 1];
+    tramoTri = { pts: lisa, acum: acum, largo: L, dur: L / LOROS.vel * 0.6, registros: pTri = pMejor };   // ~25 s por pasada
+    tramoTriRev = { pts: lisa.slice().reverse(), acum: acum.map(function (v) { return L - v; }).reverse(), largo: L, dur: tramoTri.dur };
+    return true;
+  }
+  var pTri = 0;
   function loros() {
-    if (!alturas || tema === "oscuro") return;                          // de noche no vuelan
+    var foco = RES.pisos > 0.01 && alturas && (tramoTri || armarTramoTri());
+    if (!alturas || tema === "oscuro") return;                          // de noche no vuelan, tampoco con «Diseño e investigación» (Benjamin, 15-dic)
     if (!bandada) {
       var sem = 7; function az() { sem = (sem * 1664525 + 1013904223) >>> 0; return sem / 4294967296; }
       bandada = []; for (var k = 0; k < LOROS.n; k++) bandada.push({ atras: k * 0.012 + az() * 0.01, lado: (az() - 0.5) * 260, alto: (az() - 0.5) * 120, fase: az() * 6.28 });
     }
-    var k = Math.floor(sim.reloj / LOROS.ciclo), t = sim.reloj - k * LOROS.ciclo;
-    if (k !== pasada) { pasada = k; tramo = nuevoTramo(k); }
-    if (!tramo || t > tramo.dur) return;
+    var k, t, tr;
+    if (foco) {                                    // ida y vuelta por su quebrada, sin pausa
+      var ciclo = tramoTri.dur * 1.25; k = Math.floor(sim.reloj / ciclo); t = sim.reloj - k * ciclo;
+      tr = k % 2 ? tramoTriRev : tramoTri; if (t > tr.dur) return;
+    } else {
+      k = Math.floor(sim.reloj / LOROS.ciclo); t = sim.reloj - k * LOROS.ciclo;
+      if (k !== pasada) { pasada = k; tramo = nuevoTramo(k); }
+      if (!tramo || t > tramo.dur) return;
+      tr = tramo;
+    }
+    var altVuelo = foco ? 160 : LOROS.altura, fade = foco ? Math.max(0.6, RES.pisos) : 1;
     var colA = tema === "claro" ? "52,128,58" : "130,186,128";
     cr.save(); cr.lineCap = "round"; cr.lineJoin = "round";
     bandada.forEach(function (b) {
-      var u = t / tramo.dur - b.atras; if (u < 0 || u > 1) return;
-      var p = puntoTramo(tramo, u), p2 = puntoTramo(tramo, Math.min(1, u + 0.01));
+      var u = t / tr.dur - b.atras; if (u < 0 || u > 1) return;
+      var p = puntoTramo(tr, u), p2 = puntoTramo(tr, Math.min(1, u + 0.01));
       var dx = p2[0] - p[0], dz = p2[1] - p[1], l = Math.hypot(dx, dz) || 1;
       var x = p[0] - dz / l * b.lado, z = p[1] + dx / l * b.lado;          // la formación, a los lados del trayecto
-      var y = (alturaEn(x, z) + LOROS.altura + b.alto + Math.sin(t * 1.3 + b.fase) * 30) * EXAG;
+      var y = (alturaEn(x, z) + altVuelo + b.alto + Math.sin(t * 1.3 + b.fase) * 30) * EXAG;
       var q = proyectar(x, y, z); if (!q) return;
-      var a = Math.min(1, veloEn(q[0], q[1], y / EXAG) * Math.min(1, u / 0.06) * Math.min(1, (1 - u) / 0.06) * opacFauna()); if (a <= 0.02) return;
-      var sp = Math.max(3.5, Math.min(7, 5 * (2600 / tamPantalla(x, y, z, 100)))), al = Math.sin(t * 24 + b.fase) * 0.35;
-      cr.strokeStyle = "rgba(" + colA + "," + (a * 0.95).toFixed(3) + ")"; cr.lineWidth = 1.4;
-      cr.beginPath();
-      cr.moveTo(q[0] - sp / 2, q[1] - sp * al); cr.lineTo(q[0], q[1] + sp * 0.12); cr.lineTo(q[0] + sp / 2, q[1] - sp * al);
-      cr.stroke();
+      var a = Math.min(1, veloEn(q[0], q[1], y / EXAG) * Math.min(1, u / 0.06) * Math.min(1, (1 - u) / 0.06) * (foco ? 1 : opacFauna()) * fade); if (a <= 0.02) return;
+      var sp = Math.max(3.5, Math.min(7, 5 * (2600 / tamPantalla(x, y, z, 100)))), al = Math.sin(t * 11 + b.fase) * 0.35;   // aleteo a 11 rad/s (Benjamin, 15-dic: «más lento, pero más rápido que los cóndores»; antes 24)
+      if (foco) sp *= 1.5;                         // con «Diseño e investigación», más grandes y con un halo del papel para
+      function ala() { cr.beginPath(); cr.moveTo(q[0] - sp / 2, q[1] - sp * al); cr.lineTo(q[0], q[1] + sp * 0.12); cr.lineTo(q[0] + sp / 2, q[1] - sp * al); cr.stroke(); }
+      if (foco) {                                  // que se lean sobre el verde de los pisos
+        cr.strokeStyle = (tema === "claro" ? "rgba(246,247,240," : "rgba(1,3,15,") + (a * 0.7).toFixed(3) + ")"; cr.lineWidth = 3.6; ala();
+      }
+      cr.strokeStyle = "rgba(" + (foco ? (tema === "claro" ? "40,120,48" : "150,210,140") : colA) + "," + (a * 0.95).toFixed(3) + ")"; cr.lineWidth = foco ? 1.8 : 1.4;
+      ala();
+      if (foco) { cr.fillStyle = "rgba(226,170,40," + (a * 0.9).toFixed(3) + ")"; cr.beginPath(); cr.arc(q[0], q[1] + sp * 0.05, 1.1, 0, 7); cr.fill(); }   // el pecho amarillo del tricahue
     });
     cr.restore();
   }
@@ -1839,6 +2349,59 @@
       cr.stroke();
       cr.restore();
     });
+    condoresCielo(t, colA);
+  }
+
+  // ─── dos cóndores más, altos sobre las cumbres nevadas, recortados contra el cielo (Benjamin, 2026-12-14: «en la vista
+  // inicial en tema claro no veo los cóndores sobrevolando los Andes. agrega 2 cóndores»). Los de las quebradas son
+  // diminutos y se pierden en la textura de la montaña; éstos planean en círculos amplios sobre las dos cumbres más altas
+  // de la vista, más grandes y más opacos, y no se atenúan en reposo como el resto de la fauna. De día, como los otros.
+  var CONDORES_CIELO = { n: 2, sobre: 1500, radio: 2400, vuelta: 28, ala: 21, separacion: 6000, deriva: 2600 };   // más movimiento (Benjamin, 14-dic): círculos más amplios y rápidos, y el centro deriva   // m sobre la cumbre; m; s por vuelta; px; m
+  var condorCielo = null;
+  function prepararCondoresCielo() {
+    var altos = [];
+    for (var j = 2; j < T.nz - 2; j++) for (var i = 2; i < T.nx - 2; i++) {
+      var x = T.x0 + i * T.paso, z = T.z0 + j * T.paso;
+      if (x > 16000 && x < 42000 && z > -6000 && z < 14000) altos.push([alturas[j * T.nx + i], x, z]);
+    }
+    altos.sort(function (a, b) { return b[0] - a[0]; });
+    condorCielo = [];
+    for (var k = 0; k < altos.length && condorCielo.length < CONDORES_CIELO.n; k++) {
+      var o = altos[k];
+      if (condorCielo.some(function (c) { return Math.hypot(c.cx - o[1], c.cz - o[2]) < CONDORES_CIELO.separacion; })) continue;
+      var n = condorCielo.length;
+      condorCielo.push({ h: o[0], cx: o[1], cz: o[2], fase: n * 2.4, hFase: n * 1.9, bate: n * 7, sentido: n % 2 ? -1 : 1,
+        vuelta: CONDORES_CIELO.vuelta * (n ? 1.25 : 1) });
+    }
+  }
+  function condoresCielo(t, colA) {
+    if (!condorCielo) prepararCondoresCielo();
+    condorCielo.forEach(function (c) {
+      var ang = c.fase + c.sentido * t * 2 * Math.PI / c.vuelta;
+      // el centro del círculo se desplaza lento sobre la cordillera, así no giran siempre en el mismo lugar
+      var dx = Math.sin(t * 0.021 + c.hFase) * CONDORES_CIELO.deriva, dz = Math.cos(t * 0.017 + c.fase) * CONDORES_CIELO.deriva * 0.6;
+      var x = c.cx + dx + Math.cos(ang) * CONDORES_CIELO.radio, z = c.cz + dz + Math.sin(ang) * CONDORES_CIELO.radio * 0.8;
+      var y = (c.h + CONDORES_CIELO.sobre) * EXAG + Math.sin(t * 0.11 + c.hFase) * 450;   // la térmica los sube y los baja
+      var cen = proyectar(x, y, z); if (!cen) return;
+      var sp = Math.max(14, Math.min(28, CONDORES_CIELO.ala * (2600 / tamPantalla(x, y, z, 100))));
+      var ciclo = (t + c.bate) % 18, alza = ciclo < 1 ? Math.sin(ciclo * 15) * 0.15 : 0;   // un aletazo de vez en cuando
+      var a = (tema === "claro" ? 0.85 : 0.7) * Math.max(0.6, veloEn(cen[0], cen[1], c.h + CONDORES_CIELO.sobre));
+      if (a <= 0.02) return;
+      cr.save();
+      cr.translate(cen[0], cen[1]); cr.rotate(0.32 * c.sentido * Math.cos(ang));   // se ladean hacia dentro del giro
+      cr.strokeStyle = "rgba(" + colA + "," + a.toFixed(3) + ")"; cr.lineWidth = 2;
+      cr.beginPath();   // alas abiertas en una «m» plana, con las puntas abiertas como dedos
+      cr.moveTo(-sp / 2, sp * (0.07 - alza));
+      cr.quadraticCurveTo(-sp / 4, -sp * (0.22 + alza), 0, 0);
+      cr.quadraticCurveTo(sp / 4, -sp * (0.22 + alza), sp / 2, sp * (0.07 - alza));
+      cr.stroke();
+      cr.lineWidth = 1;
+      cr.beginPath();
+      cr.moveTo(-sp / 2, sp * (0.07 - alza)); cr.lineTo(-sp * 0.56, sp * (0.13 - alza));
+      cr.moveTo(sp / 2, sp * (0.07 - alza)); cr.lineTo(sp * 0.56, sp * (0.13 - alza));
+      cr.stroke();
+      cr.restore();
+    });
   }
 
   function medir() {
@@ -1888,7 +2451,7 @@
     // con movimiento reducido el ciclo no corre ni escucha el scroll: aquí se redibuja al cruzar entre el panorama y
     // SACEL, de golpe (2026-11-03)
     if (quieto) window.addEventListener("scroll", function () {
-      var p = progreso(); if (Math.round(p * PARADAS_MAPA) === Math.round(pAct * PARADAS_MAPA)) { pAct = p; return; }
+      var p = progreso(); tarjetas(); if (Math.round(p * PARADAS_MAPA) === Math.round(pAct * PARADAS_MAPA)) { pAct = p; return; }
       pAct = p; paso(0); textos();
     }, { passive: true });
   }
@@ -1896,6 +2459,7 @@
   var capaVisible = null, pasoDestacado = "x";
   function textos() {
     if (!heroe) return;
+    tarjetas();
     var pc = suave(aSacel);
     var s = suave(Math.max(0, Math.min(1, (pc - SACEL_ENTRA[0]) / (SACEL_ENTRA[1] - SACEL_ENTRA[0]))));
     var d = suave(Math.max(0, Math.min(1, (pc - 0.5) / 0.4)));

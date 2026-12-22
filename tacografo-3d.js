@@ -189,20 +189,22 @@ function createSoftwareGL(canvas,data){
     let width=0,height=0,tema=TEMAS.claro,visible=true;
     // notas sobre las piezas (Benjamin, 2026-10-30): al girar se detiene en el panel posterior y explica para qué sirve
     // cada conexión; al abrir la tapa, lo mismo con el frente. g: grupo del modelo; pos: punto de la pieza en el grupo
+    // 18-dic (Benjamin: «sólo deja las etiquetas más importantes»): atrás GPS, 4G-LTE y el conector del vehículo; al
+    // frente pantalla, ranura SmartCard e impresora. Se quitaron puertos seriales, tarjeta SD, parlante, puerto serial y USB
     const NOTAS=[
       {g:8,pos:[-16.2,12,6.8],cara:'atras',t:'GPS',d:'Posición, rumbo y velocidad del bus en cada punto de la ruta.'},
       {g:8,pos:[-54,12,6.8],cara:'atras',t:'4G-LTE',d:'Envía cada viaje a SACEL en línea, sin esperar a que el bus vuelva.'},
       {g:8,pos:[-6.2,-14,4],cara:'atras',t:'Conector del vehículo',d:'Alimentación y señales: contacto, velocidad y bus CAN (consumo, RPM, frenos).'},
-      {g:8,pos:[-41,-13,5],cara:'atras',t:'Puertos seriales',d:'Conectan los periféricos: display para pasajeros y visor de velocidad.'},
-      {g:8,pos:[26.1,-16.3,2],cara:'atras',t:'Tarjeta SD',d:'Respaldo de la caja negra: los datos quedan aunque se corte la señal.'},
-      {g:8,pos:[77,-13,4],cara:'atras',t:'Parlante',d:'Alertas audibles para el conductor.'},
       {g:2,pos:[-30.1,6,8],cara:'frente',t:'Pantalla',d:'Tiempos de conducción, alertas y estado del equipo.'},
       {g:2,pos:[-30,-23.2,7],cara:'frente',t:'Ranura SmartCard',d:'El conductor se identifica al iniciar la jornada.'},
-      {g:2,pos:[-74,5.8,9],cara:'frente',t:'Puerto serial',d:'Conexión con equipos de taller y configuración.'},
-      {g:2,pos:[-74,-18.3,9],cara:'frente',t:'USB',d:'Descarga de datos en terreno, para fiscalización o respaldo.'},
       {g:2,pos:[47.2,-0.9,8],cara:'frente',t:'Impresora',d:'Comprobantes y reportes que exige la normativa, impresos en la cabina.'}
     ];
-    const VENTANA={atras:[.17,.33],frente:[.55,.70]};   // tramos del recorrido en que se ven las notas de cada cara
+    // tramos del recorrido en que se ven las notas de cada cara: atrás, con la vuelta ya detenida en el panel posterior;
+    // al frente, con las dos tapas ya abiertas (18-dic: antes desde .55, con la impresora todavía abriéndose)
+    const VENTANA={atras:[.27,.39],frente:[.63,.75]};   // 18-dic, segunda vuelta: tramos más largos y encadenados (ver setProgress)
+    // la caja del equipo en el mundo, para dejar las notas fuera de ella (18-dic: antes tapaban el puerto serial y el USB)
+    const CAJA=[[-95,-30,12],[95,-30,12],[-95,32,12],[95,32,12],[-95,-30,-150],[95,-30,-150],[-95,32,-150],[95,32,-150]];
+    const IDENTIDAD=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
     const capaNotas=document.createElement('div');capaNotas.className='taco-notas';
     capaNotas.innerHTML='<svg class="taco-guias" aria-hidden="true"></svg>';
     canvas.parentNode.appendChild(capaNotas);
@@ -220,25 +222,35 @@ function createSoftwareGL(canvas,data){
       const memo={},visibles=[];
       NOTAS.forEach((n,i)=>{
         const v=VENTANA[n.cara],k=NOTAS.filter(o=>o.cara===n.cara).indexOf(n);
-        const a=reduced?(lastProgress>=v[0]&&lastProgress<v[1]?1:0):clamp((lastProgress-v[0]-k*.012)/.025)*clamp((v[1]-lastProgress)/.025);
+        // de a una, de izquierda a derecha en el orden de NOTAS, para guiar la vista (18-dic)
+        const a=reduced?(lastProgress>=v[0]&&lastProgress<v[1]?1:0):clamp((lastProgress-v[0]-k*.014)/.02)*clamp((v[1]-lastProgress)/.025);
         n.a=a;n.el.style.opacity=a.toFixed(3);n.el.style.visibility=a>0?'visible':'hidden';
         if(a<=0)return;
         const q=proyectar(vp,groupMatrix(n.g,memo),n.pos);if(!q){n.el.style.visibility='hidden';return;}
         n.x=(q[0]*.5+.5)*rect.width;n.y=(1-(q[1]*.5+.5))*rect.height;visibles.push(n);
       });
       let svg='';
+      // columnas fuera de la caja del equipo: la izquierda termina antes de su borde izquierdo (sin pisar el texto de la
+      // etapa) y la derecha parte después del borde derecho (hasta el borde de la pantalla)
+      let x0=Infinity,x1=-Infinity;
+      CAJA.forEach(c=>{const q=proyectar(vp,IDENTIDAD,c);if(q){const x=(q[0]*.5+.5)*rect.width;x0=Math.min(x0,x);x1=Math.max(x1,x);}});
+      const copia=root.querySelector('.taco-copy').getBoundingClientRect(),minIzq=copia.right+16-rect.left,maxDer=window.innerWidth-12-rect.left;
       {
         // la mitad de las notas a cada lado, según dónde está su pieza (de izquierda a derecha)
-        const orden=visibles.slice().sort((a,b)=>a.x-b.x),mitad=Math.ceil(orden.length/2);
+        // si a la izquierda del equipo no cabe una nota sin pisar el texto de la etapa, todas van a la derecha
+        const anchoNota=(visibles[0]&&visibles[0].el.offsetWidth)||216,cabeIzq=x0-22-minIzq>=anchoNota;
+        const orden=visibles.slice().sort((a,b)=>a.x-b.x),mitad=cabeIzq?Math.ceil(orden.length/2):0;
         orden.forEach((n,i)=>{n.lado=i<mitad?'izq':'der';});
         ['izq','der'].forEach(lado=>{
           const grupo=visibles.filter(n=>n.lado===lado).sort((a,b)=>a.y-b.y);
           let y=-Infinity;
           grupo.forEach(n=>{
             const h=n.el.offsetHeight||40;y=Math.max(n.y-h/2,y+8);n.ly=Math.min(Math.max(y,0),rect.height-h);y=n.ly+h;
-            if(lado==='izq'){n.el.style.left='0';n.el.style.right='auto';}else{n.el.style.left='auto';n.el.style.right='0';}
+            const ancho=n.el.offsetWidth||200;
+            const izq=lado==='izq'?Math.max(minIzq,Math.min(x0-22,n.x-40)-ancho):Math.min(maxDer-ancho,Math.max(x1+22,n.x+40));
+            n.el.style.left=izq.toFixed(1)+'px';n.el.style.right='auto';
             n.el.style.top=n.ly+'px';
-            const bx=lado==='izq'?n.el.offsetWidth+6:rect.width-n.el.offsetWidth-6,by=n.ly+12;
+            const bx=lado==='izq'?izq+ancho+6:izq-6,by=n.ly+12;
             svg+='<path d="M'+bx+' '+by+'H'+(bx+(lado==='izq'?14:-14))+'L'+n.x.toFixed(1)+' '+n.y.toFixed(1)+'" style="opacity:'+n.a.toFixed(3)+'"/><circle cx="'+n.x.toFixed(1)+'" cy="'+n.y.toFixed(1)+'" r="3" style="opacity:'+n.a.toFixed(3)+'"/>';
           });
         });
@@ -291,7 +303,9 @@ function createSoftwareGL(canvas,data){
       dibujarNotas(vp,rect);
     }
     const clamp=x=>Math.max(0,Math.min(1,x));
-    const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
+    // 18-dic (Benjamin: «más fluida, con movimientos que empiecen más lento»): curva cúbica de entrada y salida, que
+    // arranca y frena más suave que la smoothstep de antes
+    const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
     const segment=(p,a,b)=>ease((p-a)/(b-a));
     const progressBar=root.querySelector('[data-progress]');
     const navLinks=Array.from(root.querySelectorAll('[data-seek]'));
@@ -302,16 +316,22 @@ function createSoftwareGL(canvas,data){
       const p=clamp(value);lastProgress=p;
       // gira hasta mostrar el panel posterior y se detiene (notas), termina la vuelta, abre las tapas y se detiene (notas),
       // y al final se abre por dentro (2026-10-30)
-      const rotA=segment(p,.03,.16),rotB=segment(p,.34,.44),openP=segment(p,.43,.51),printP=segment(p,.49,.56),explodeP=segment(p,.72,.96);
+      // 18-dic, segunda vuelta (Benjamin: «quiero que los movimientos sean más fluidos»): cada giro recorre más scroll
+      // (la vuelta al panel posterior en 25 % del recorrido; antes 13 %), los movimientos se encadenan y se solapan en vez
+      // de partir uno cuando termina el otro, y el equipo se aleja una sola vez para las notas (antes se alejaba y se
+      // acercaba dos veces en rampas cortas)
+      const rotA=segment(p,.02,.27),rotB=segment(p,.38,.60),openP=segment(p,.46,.59),printP=segment(p,.52,.63),explodeP=segment(p,.74,.98);
       if(reduced){
-        state.yaw=p>=.17&&p<.44?.55+Math.PI:.55;state.pitch=.44;state.door=p>=.45?1:0;state.printerOpen=p>=.5?1:0;state.explode=p>=.79?1:0;
+        state.yaw=p>=.2&&p<.5?.55+Math.PI:.55;state.pitch=.44;state.door=p>=.52?1:0;state.printerOpen=p>=.57?1:0;state.explode=p>=.85?1:0;
         state.distance=state.explode?500:435;
       }else{
-        state.yaw=.55+Math.PI*(rotA+rotB)-.25*segment(p,.44,.56)+.34*segment(p,.70,1);
-        state.pitch=.34+.23*segment(p,.70,.92);
-        state.door=openP;state.printerOpen=printP;state.explode=explodeP;state.distance=420+85*segment(p,.70,.96);
+        state.yaw=.55+Math.PI*(rotA+rotB)-.25*segment(p,.44,.64)+.34*segment(p,.72,1);
+        state.pitch=.34+.23*segment(p,.72,.98);
+        // mientras se ven las notas el equipo se aleja un poco, para que quepan a los lados sin taparlo (18-dic)
+        const notas=segment(p,.04,.26)*(1-segment(p,.74,.96));
+        state.door=openP;state.printerOpen=printP;state.explode=explodeP;state.distance=420+85*segment(p,.70,.96)+120*notas;
       }
-      const phase=p<.03?0:p<.44?1:p<.72?2:3;
+      const phase=p<.03?0:p<.42?1:p<.76?2:3;
       if(lastPhase!==phase){
         const info=phaseInfo[phase];root.querySelector('[data-title]').textContent=info.title;
         root.querySelector('[data-description]').textContent=info.description;
@@ -330,7 +350,21 @@ function createSoftwareGL(canvas,data){
       const range=Math.max(1,root.offsetHeight-root.querySelector('.taco-stage').offsetHeight);
       return clamp(-rect.top/range);
     }
-    function updateFromScroll(){scheduled=0;setProgress(scrollProgress());}
+    // el equipo no salta con el scroll: el avance mostrado sigue al del scroll con amortiguación (constante de 0,45 s),
+    // así un giro de rueda o un salto del submenú se vuelve un movimiento continuo (18-dic)
+    let objetivo=0,mostrado=null,rafSuave=0,tSuave=0;
+    function pasoSuave(t){
+      rafSuave=0;const dt=tSuave?Math.min(.05,(t-tSuave)/1000):1/60;tSuave=t;
+      mostrado+=(objetivo-mostrado)*(1-Math.exp(-dt/.45));
+      if(Math.abs(objetivo-mostrado)<.0004)mostrado=objetivo;
+      setProgress(mostrado);
+      if(mostrado!==objetivo)rafSuave=requestAnimationFrame(pasoSuave);else tSuave=0;
+    }
+    function updateFromScroll(){
+      scheduled=0;objetivo=scrollProgress();
+      if(reduced||mostrado===null){mostrado=objetivo;setProgress(mostrado);return;}
+      if(!rafSuave)rafSuave=requestAnimationFrame(pasoSuave);
+    }
     function schedule(){if(!scheduled)scheduled=requestAnimationFrame(updateFromScroll);}
     function seek(p){
       const top=root.getBoundingClientRect().top+window.scrollY;
@@ -348,7 +382,7 @@ function createSoftwareGL(canvas,data){
     new ResizeObserver(schedule).observe(canvas);
     new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible)schedule();}).observe(root);
     new MutationObserver(readTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-tema']});
-    status.hidden=true;readTheme();setProgress(scrollProgress());
+    status.hidden=true;readTheme();updateFromScroll();
     root.dataset.ready='true';root.dataset.parts=String(data.objects.length);
     // API mínima para controlar el mismo recorrido desde otro script local.
     window.TacografoScroll={setProgress,getProgress:()=>lastProgress};
