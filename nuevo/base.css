@@ -34,6 +34,8 @@
   --logo-filtro: brightness(0) invert(1);
   --logos-filtro: brightness(0) invert(1);
   --cordillera-cielo: url("img/cielo-noche.webp") center top / cover, #000004;   /* las mismas estrellas del mapa (semilla 7) */
+  --fondo-pagina: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .58 0 0 0 0 .68 0 0 0 .09 -.03'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), var(--pagina);   /* grano fino en toda la página; las estrellas quedan sólo sobre las montañas del inicio (Benjamin, 14-dic) */
+  --estrellas: url("img/cielo-noche.webp");
   --cordillera-cielo-movil: url("img/cielo-noche-movil.webp") center top / cover, #000004;
   --mapa-inicial: url("img/mapa-inicio-noche.webp");         /* primer cuadro del mapa (scripts/renderizar_mapa_inicial.cjs) */
   --mapa-inicial-ancho: url("img/mapa-inicio-noche-ancho.webp");
@@ -57,6 +59,8 @@
   --logo-filtro: none;
   --logos-filtro: brightness(0);
   --cordillera-cielo: #ebeeec;   /* el cielo del mapa de día */
+  /* curvas de nivel de la H-25 y grano de papel en toda la página (Benjamin, 14-dic: «déjalo así para toda la página en tema claro») */
+  --fondo-pagina: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .2 0 0 0 .15 -.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), url("img/curvas-h25-dia.svg") center calc(var(--estrellas-y, 0px)) / max(100vw, calc((100vh + 22vh) * 1.756)) auto fixed no-repeat, var(--pagina);
   --cordillera-cielo-movil: #ebeeec;
   --mapa-inicial: url("img/mapa-inicio-dia.webp");
   --mapa-inicial-ancho: url("img/mapa-inicio-dia-ancho.webp");
@@ -65,7 +69,7 @@
 
 /* ─── base ─── */
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--pagina); color: var(--tinta); font: 400 1.0625rem/1.6 "DM Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+html { background: var(--fondo-pagina, var(--pagina)); color: var(--tinta); font: 400 1.0625rem/1.6 "DM Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
 body { margin: 0; overflow-x: hidden; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -105,6 +109,10 @@ a { color: inherit; }
   .barra { padding-right: max(0px, calc(7.5rem - (100% - min(100% - 2.5rem, 80rem)) / 2)); }   /* ≥ 2 rem entre el tema y el idioma */
   .idioma { position: absolute; top: 50%; transform: translateY(-50%); right: calc((100% - (100vw - var(--sb, 0px))) / 2 + 1.25rem); margin: 0; }
   body:has(.cordillera) > .barra .idioma { top: 1.25rem; transform: none; }   /* en inicio la barra alinea arriba (logo grande) */
+  /* el botón del tema y el idioma, al centro de los enlaces del menú (Benjamin, 2026-12-14): con la barra alineada arriba,
+     el botón (2,1 rem) y el idioma quedaban más abajo que el texto de los enlaces (1,6 rem de alto) */
+  body:has(.cordillera) > .barra .tema { margin-top: -.25rem; }
+  body:has(.cordillera) > .barra .idioma { top: 1.08rem; }
 }
 .tema { width: 2.1rem; height: 2.1rem; padding: 0; display: grid; place-items: center; color: var(--tinta-2); background: none; border: 1px solid var(--linea); border-radius: 50%; cursor: pointer; }
 .tema svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -151,7 +159,7 @@ body:has(.cordillera) > .barra { position: absolute; top: 0; left: 0; right: 0; 
   body:has(.cordillera) { --logo-ancho: clamp(7rem, min(13vw, 22vh), 13.5rem); }   /* también según el alto (pantallas bajas) */
   body:has(.cordillera) > .barra { align-items: flex-start; }
   body:has(.cordillera) > .barra .marca img { width: calc(var(--logo-ancho) - (var(--logo-ancho) - 4.08rem) * var(--k, 0)); }   /* grande → 4,08 rem (el de las demás páginas) */
-  .cordillera-texto { padding-top: calc(1.25rem + var(--logo-ancho) * 34 / 38 + clamp(1.75rem, 8vh, 6.5rem)); }   /* texto más abajo (Benjamin, 2-nov) */
+  .cordillera-texto { padding-top: calc(1.25rem + var(--logo-ancho) * 34 / 38 + clamp(1.75rem, 8vh, 6.5rem)); }   /* texto más abajo (Benjamin, 2-nov; el 14-dic confirmó esta altura del título) */
 }
 /* antes de que cargue WebGL, el lienzo del mapa muestra su primer cuadro fijo (el mismo que dibuja después) */
 @media (min-width: 47.51rem) {
@@ -164,12 +172,215 @@ body:has(.cordillera) > .barra { position: absolute; top: 0; left: 0; right: 0; 
   .cordillera { height: auto; min-height: 100vh; min-height: 100svh; background: var(--cordillera-cielo-movil); }
   .cordillera-texto { padding-top: clamp(7.5rem, 22vh, 11rem); }
 }
+/* más cordillera en la portada (Benjamin, 2026-12-14: «balancear de mejor forma el texto en pantalla. me gustaría ver un
+   poco más de montañas»): el mapa sube --solape-mapa bajo la portada, así las cumbres ocupan la mitad derecha junto al
+   título. La portada queda encima (z-index), sin fondo propio sobre el mapa: su cielo cubre sólo la franja de arriba,
+   donde el mapa todavía no llega, y se funde con el cielo del mapa. sitio.js mide --k hasta que el mapa llega arriba. */
+@media (min-width: 47.51rem) and (prefers-reduced-motion: no-preference) {
+  body:has(.cordillera) { --solape-mapa: 14vh; }   /* sólo las cumbres nevadas, abajo a la derecha (Benjamin, 14-dic: 42 vh era «demasiado» y 24 vh, «menos aún») */
+  .cordillera { z-index: 2; background: none; }
+  /* el cielo de la portada es ahora el fondo de toda la página (html, --fondo-pagina): estrellas o curvas de nivel */
+  .cordillera + .recorrido { margin-top: calc(-1 * var(--solape-mapa)); }
+  /* bajada y alcance más grandes (Benjamin, 2026-12-14: «el resto del texto ... lo necesito más grande») */
+  .cordillera .entrada { font-size: clamp(1.4rem, 1.15rem + .9vw, 2rem); line-height: 1.4; max-width: 44rem; margin-top: 1.75rem; }
+  .cordillera .alcance { font-size: clamp(1.1rem, .95rem + .45vw, 1.4rem); max-width: 56rem; margin-top: 1.1rem; }
+  /* la frase de alcance queda a la altura de la cumbre más alta, junto a un eje de altitud que la une con la cima
+     (Benjamin, 14-dic: «debe conectarse con la cima»; referencia con eje «ALTITUD (m)», movido a la izquierda para no
+     tapar la montaña). flota-3d.js publica --cumbre-y, arma el eje (.eje-altura) y agrega .con-cumbre */
+  .cordillera-texto.con-cumbre .alcance { position: absolute; left: 0; top: calc(var(--cumbre-y) - .8em); margin: 0; max-width: 42rem; line-height: 1.45; }
+  .con-cumbre .alcance-1, .con-cumbre .alcance-2 { display: block; }
+  .con-cumbre .alcance-1 { color: var(--tinta); }
+  /* «altura» toma el cobre de SACEL cuando aparece la línea a la cima (Benjamin, 14-dic); antes, el color de la frase */
+  .cordillera .alcance .altura { transition: color 1s ease, font-weight 1s ease; }   /* DM Sans es variable (400–700): el peso se anima */
+  .cordillera-texto.cima-alcanzada .alcance .altura { color: var(--acento); font-weight: 700; }   /* y en negrita, para darle importancia (14-dic) */
+  .con-cumbre .eje-altura { display: block; }
+  .bajar { bottom: auto; top: calc(100vh - 4.25rem); top: calc(100svh - 4.25rem); }   /* al pie de la pantalla, no entre el texto y las cumbres (14-dic) */
+}
+/* siguiente vista (Benjamin, 2026-12-18; sitio.js): una flecha mínima, fija al centro inferior de la pantalla, que avanza
+   una vista como Av Pág. Reemplaza a .bajar. En la portada aparece con la frase (.portada-revelada); al final, se va */
+.con-siguiente .bajar { display: none; }
+.siguiente-vista { position: fixed; left: 50%; bottom: 1rem; z-index: 20; translate: -50% 0; display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--linea); border-radius: 50%; cursor: pointer;
+  color: var(--tinta-3); background: color-mix(in srgb, var(--pagina) 55%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  opacity: .8; transition: opacity .5s ease, color .2s, border-color .2s, visibility 0s; }
+.siguiente-vista svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: translate .2s; }
+.siguiente-vista:hover, .siguiente-vista:focus-visible { opacity: 1; color: var(--tinta); border-color: color-mix(in srgb, var(--tinta) 35%, transparent); }
+.siguiente-vista:hover svg { translate: 0 2px; }
+html:not(.portada-revelada) .siguiente-vista, .siguiente-vista.al-final { opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s .4s; }
+/* guía hacia Av Pág (Benjamin, 2026-12-17): aparece sobre la flecha al cargar la portada, antes de la frase y de la montaña
+   (sitio.js); la tecla se hunde al aparecer y al pulsar Av Pág. Sólo en escritorio (sitio.js no la crea en el celular) */
+.guia-avpag { position: absolute; left: 50%; top: calc(100vh - 7.25rem); top: calc(100svh - 7.25rem); z-index: 3; display: flex; align-items: center; gap: .3rem;
+  padding: .35rem .5rem; border: 0; border-radius: .5rem; background: none; cursor: pointer;
+  font: 400 .8rem/1 "DM Sans", system-ui, sans-serif; letter-spacing: .01em; color: var(--tinta-3); white-space: nowrap;
+  opacity: 0; visibility: hidden; translate: -50% .4rem; transition: opacity .8s ease, translate .8s ease, visibility 0s .8s, color .2s; }
+.guia-avpag.visible { opacity: .75; visibility: visible; translate: -50% 0; transition: opacity .8s ease, translate .8s ease, visibility 0s, color .2s; }
+.guia-avpag.visible:hover, .guia-avpag.visible:focus-visible, .guia-avpag.visible.pulsada { opacity: 1; color: var(--tinta); }
+.guia-avpag.visible.fuera { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s; }
+.guia-avpag span { margin-left: .25rem; }
+.guia-avpag kbd { display: inline-block; padding: .18rem .38rem .14rem; font: 500 .7rem/1 "Plex Mono", monospace; color: inherit;
+  border: 1px solid currentColor; border-bottom-width: 2px; border-radius: .3rem; background: none;
+  transition: translate .12s ease, border-bottom-width .12s ease, color .12s ease; }
+.guia-avpag.pulsada kbd { translate: 0 1px; border-bottom-width: 1px; color: var(--acento); }
+/* la tecla se aprieta sola cada 3 s, sutil, para llamar la atención (Benjamin, 17-dic) */
+.guia-avpag.visible kbd { animation: tecla-llama 3s ease-in-out 1.2s infinite; }
+@keyframes tecla-llama {
+  0%, 78%, 100% { translate: 0 0; border-bottom-width: 2px; color: inherit; }
+  84%, 88% { translate: 0 1px; border-bottom-width: 1px; color: var(--acento); }
+}
+/* estrellas reservadas para el cielo sobre las montañas (Benjamin, 14-dic): una capa fija detrás de todo, sólo en el inicio
+   y en tema oscuro, que se corta (con fundido) en el borde inferior del mapa 3D (--limite-estrellas, lo pone sitio.js al
+   desplazarse); más abajo queda el grano de --fondo-pagina. Desde el 17-dic van pegadas a la montaña: flota-3d.js las
+   corre (--cielo-x, --cielo-y) con la caja del mapa y con el giro de la cámara; la imagen se repite para no mostrar bordes */
+:root:not([data-tema="claro"]) body:has(.cordillera)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--estrellas) calc(50% + var(--cielo-x, 0px)) calc(var(--estrellas-y, 0px) + var(--cielo-y, 0px)) / max(100vw, calc((100vh + 22vh) * 1.6)) auto repeat;
+  -webkit-mask: linear-gradient(#000 calc(var(--limite-estrellas, 200vh) - 24vh), transparent var(--limite-estrellas, 200vh));
+  mask: linear-gradient(#000 calc(var(--limite-estrellas, 200vh) - 24vh), transparent var(--limite-estrellas, 200vh)); }
+@property --revela { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --revela-2 { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --sube-montana { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --revela-bajar { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --gira-montana { syntax: "<number>"; inherits: true; initial-value: 1; }   /* giro de entrada de la cordillera (flota-3d.js), más lento que la subida (Benjamin, 15-dic) */
+@media (min-width: 47.51rem) and (prefers-reduced-motion: no-preference) {
+  html:has(.cordillera) { transition: --revela .9s ease, --revela-2 1.4s ease 1.1s, --revela-bajar .6s ease 4.8s, --sube-montana 3.2s cubic-bezier(.3, .1, .2, 1) 1.1s, --gira-montana 4.8s cubic-bezier(.3, .1, .2, 1) 1.1s; }   /* 14-dic: montaña en 3,2 s y 1,1 s entre las dos partes de la frase */   /* la cordillera sube lenta y ceremoniosa: 6 s, partida y llegada suaves (Benjamin, 14-dic) */
+  /* en dos tiempos (Benjamin, 14-dic: «dirigir la atención»): primero «De Arica a Punta Arenas,» con la ruta y las ciudades
+     sobre Chile; 1,1 s después, el resto de la frase, la cordillera subiendo y el eje */
+  /* la cordillera entra desde abajo en el segundo tiempo; el rótulo del eje lo define la cumbre mientras sube (flota-3d.js) */
+  .cordillera + .recorrido .portada { translate: 0 calc((1 - var(--sube-montana)) * 34vh);   /* desde 34 vh: las puntas asoman apenas parte, junto con la segunda línea de la frase (14-dic) */
+    /* mientras sube, el borde superior del lienzo se funde (si no, su cielo marca una línea contra el de la portada) */
+    -webkit-mask: linear-gradient(transparent, #000 calc(14vh * (1 - var(--sube-montana)) + 1px)); mask: linear-gradient(transparent, #000 calc(14vh * (1 - var(--sube-montana)) + 1px)); }
+  /* tema oscuro: al entrar la cordillera las estrellas suben 22 vh (menos que la montaña, 34 vh: están más lejos); el texto, el mapa y el logo parecen bajar hasta posarse sobre ella (Benjamin, 14-dic) */
+  /* 17-dic: en el tema oscuro las estrellas siguen a la montaña con --cielo-y (flota-3d.js), que ya trae la subida; las
+     curvas del tema claro siguen subiendo 22 vh con --estrellas-y */
+  html[data-tema="claro"]:has(.cordillera) { --estrellas-y: calc(var(--sube-montana) * -22vh); }
+  html:has(.cordillera):not(.portada-revelada) { --revela: 0; --revela-2: 0; --revela-bajar: 0; --sube-montana: 0; --gira-montana: 0; }
+  html:has(.cordillera):not(.portada-revelada) .bajar { pointer-events: none; }
+}
+/* Chile de fondo en la portada (Benjamin, 2026-12-14): alto casi como la pantalla, muy tenue, en el color del logo (--tinta)
+   a la izquierda de la columna de texto, visible desde el inicio (Benjamin, 14-dic: «dejemos el mapa de Chile desde un inicio»;
+   el texto se corre a la derecha para no solaparlo, --sangria-chile). Sólo Arica y Punta Arenas, las palabras de
+   la frase. En el celular y sin animación no se muestra */
+.chile-fondo { display: none; }
+@media (min-width: 47.51rem) and (prefers-reduced-motion: no-preference) {
+  /* cono sur (Benjamin, 14-dic): Chile entero y los vecinos con degradé hacia el este (img/cono-sur-chile.png y -vecinos.png, Natural
+     Earth 1:50m, dominio público; scripts de la ronda en el handoff). El texto va delante del mapa, corrido a la derecha
+     de Chile (14-dic: se quitó el efecto de texto saliendo de detrás del continente). Tinte del logo: .chile-silueta */
+  body:has(.cordillera) { --mapa-alto: 72vh; --mapa-ancho: calc(var(--mapa-alto) * 728 / 1400); --mapa-x: calc(var(--mapa-ancho) * -.0701);   /* lo más occidental de Chile (7,01 % del ancho) a la altura del logo (Benjamin, 14-dic) */
+    --sangria-chile: calc(var(--mapa-x) + var(--mapa-ancho) * .6); }   /* texto delante del mapa, a la derecha de Chile (Benjamin, 14-dic) */
+  .cordillera-texto { padding-left: var(--sangria-chile); }
+  .cordillera-texto.con-cumbre .alcance { left: var(--sangria-chile); }
+  .chile-fondo { display: block; position: absolute; z-index: 0; pointer-events: none; top: 25vh; height: var(--mapa-alto); width: var(--mapa-ancho);
+    left: calc((100% - min(100% - 2.5rem, 80rem)) / 2 + var(--mapa-x)); opacity: max(0, calc(1 - var(--k, 0) * 4)); }   /* se va al bajar, antes de pisar el mapa */
+  /* paleta en balance con la montaña (Benjamin, 14-dic): Chile en un azul pizarra, entre el azul del logo y el gris de la
+     nieve; los vecinos en el oliva de las laderas, con degradé hacia el este (en la máscara) */
+  .chile-fondo { --mapa-chile: var(--tinta); --mapa-vecinos: #9b9678; }   /* Chile del mismo color que el logo (Benjamin, 14-dic) */
+  [data-tema="claro"] .chile-fondo { --mapa-vecinos: #7a7553; }
+  .chile-silueta, .chile-vecinos { position: absolute; inset: 0; }
+  .chile-silueta { -webkit-mask: url("img/cono-sur-chile.png") center / 100% 100% no-repeat; mask: url("img/cono-sur-chile.png") center / 100% 100% no-repeat; }
+  .chile-vecinos { -webkit-mask: url("img/cono-sur-vecinos.png") center / 100% 100% no-repeat; mask: url("img/cono-sur-vecinos.png") center / 100% 100% no-repeat;
+    background: var(--mapa-vecinos); opacity: .6; }
+  .chile-silueta { background: var(--mapa-chile); }
+  /* tema oscuro: la tierra tapa las estrellas (Benjamin, 14-dic: «no se deberían ver arriba del mapa ni de las Malvinas»).
+     Los vecinos son semitransparentes y se desvanecen, así que debajo va la silueta completa del cono sur, opaca, del
+     color del cielo (#000004, el fondo de cielo-noche.webp) */
+  :root:not([data-tema="claro"]) .chile-fondo::before { content: ""; position: absolute; inset: 0; background: #000004;
+    -webkit-mask: url("img/cono-sur-tierra.png") center / 100% 100% no-repeat; mask: url("img/cono-sur-tierra.png") center / 100% 100% no-repeat; }
+  /* rótulos hacia el oeste (el mar), para no quedar sobre el Chile azul */
+  .chile-punto { position: absolute; font: 500 .72rem/1 "DM Sans", sans-serif; letter-spacing: .04em; color: var(--tinta-3); white-space: nowrap; padding-right: .7rem; translate: -100% -50%; }
+  .chile-punto::before { content: ""; position: absolute; right: -2.5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--tinta-2); }
+  .chile-punto.arica { left: 28.2%; top: 5%; opacity: .8; }
+  .chile-punto.punta-arenas { left: 25.8%; top: 92.3%; opacity: .8; }
+  /* telemetría sobre el mapa (sitio.js): la Ruta 5 se traza, las ciudades se encienden y los vehículos la recorren */
+  .chile-telemetria { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .chile-telemetria .ruta5 { fill: none; stroke: var(--acento); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: .45; }
+  .chile-telemetria .ciudad { opacity: 0; transition: opacity .5s; }
+  .chile-telemetria .ciudad.encendida { opacity: .75; }
+  .chile-telemetria .ciudad circle { fill: var(--pagina); stroke: var(--tinta-2); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .chile-telemetria .ciudad.capital circle { fill: var(--tinta-2); }
+  .chile-telemetria .ciudad text { font: 500 19px "DM Sans", sans-serif; letter-spacing: .02em; fill: var(--tinta-3); text-anchor: end; }
+  .chile-telemetria .guia { stroke: var(--tinta-3); stroke-width: .6; vector-effect: non-scaling-stroke; opacity: .6; }
+  .chile-telemetria .ciudad.capital text { fill: var(--tinta-2); font-weight: 600; }
+  /* latido: anillo suave en cobre claro (sobre el azul del logo el cobre oscuro no se ve) y el punto se enciende */
+  .chile-telemetria .ping { fill: none; stroke: #e3a866; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+  .chile-telemetria .ciudad circle { transition: fill .4s, stroke .4s; }
+  .chile-telemetria .ciudad.late circle { fill: #e3a866; stroke: #e3a866; }
+}
+/* leyenda de los pisos de vegetación sobre el mapa (flota-3d.js; «Diseño e investigación», 14-dic) */
+/* 15-dic, tarde (Benjamin: «lo quería arriba del mapa»): franja horizontal sobre las cumbres, sin tapar el relieve */
+.pisos-leyenda { position: absolute; z-index: 4; right: max(1.5rem, 3vw); top: calc(var(--alto-cabecera, 5.3rem) + .4rem); width: min(40rem, 52vw); padding: .7rem 1rem .6rem; border-radius: .8rem; pointer-events: none;
+  background: color-mix(in srgb, var(--pagina) 72%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);   /* sin borde ni sombra (Benjamin, 15-dic: más minimalista) */
+  font: 400 .76rem/1.3 "DM Sans", sans-serif; color: var(--tinta-2); opacity: 0; visibility: hidden; transition: none; }
+.pisos-leyenda small { display: block; font: 600 .66rem/1 "DM Sans", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-3); margin-bottom: .5rem; }
+.pisos-leyenda ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.pisos-leyenda li { display: grid; grid-template-columns: .8rem 1fr; column-gap: .45rem; }
+.pisos-leyenda li > i { grid-row: span 3; width: .8rem; height: .8rem; border-radius: 3px; margin-top: .12rem; }
+.pisos-leyenda b { color: var(--tinta); font-weight: 600; }
+.pisos-leyenda span, .pisos-leyenda em { font-style: normal; color: var(--tinta-3); }
+.pisos-leyenda p { margin: .35rem 0 0; font-size: .68rem; color: var(--tinta-3); }
+.pisos-leyenda .fila { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; margin-top: .6rem; align-items: start; }
+.pisos-leyenda .rangos-caja { display: grid; gap: .2rem; }
+.pisos-leyenda .rangos-caja > span:first-child { font-size: .66rem; color: var(--tinta-3); }
+.pisos-leyenda .meses { width: 100%; height: 2rem; display: block; }
+.pisos-leyenda .meses rect.mes { fill: var(--tinta-3); opacity: .45; }
+.pisos-leyenda .meses rect.ahora { fill: var(--acento); }
+.pisos-leyenda .ejes { display: flex; justify-content: space-between; font-size: .55rem; color: var(--tinta-3); padding: 0 1px; }
+.pisos-leyenda .ejes i { font-style: normal; white-space: nowrap; width: auto; height: auto; }
+.pisos-leyenda p.dato { color: var(--tinta-2); font-size: .72rem; margin-top: 0; }
+.pisos-leyenda p.dato + p.dato { margin-top: .2rem; }
+.pisos-leyenda p.fuente { margin-top: .4rem; font-size: .62rem; }
+.pisos-leyenda p.clave { display: flex; flex-wrap: wrap; gap: .2rem .7rem; margin-top: .4rem; }
+.pisos-leyenda p.clave span { display: inline-flex; align-items: center; gap: .3rem; }
+.pisos-leyenda p.clave i { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; margin: 0; }
+.pisos-leyenda .c-punto { background: var(--tinta-2); width: .3rem !important; height: .3rem !important; }
+.pisos-leyenda .c-amen { border: 1px solid var(--acento); background: transparent; }
+.pisos-leyenda .c-agua { background: none; border-radius: 0 !important; height: 0 !important; width: .8rem !important; border-top: 1.5px solid #4f86c6; }
+.pisos-leyenda .c-umbria { background: linear-gradient(90deg, #4f6e3a, #b9a66a); border-radius: 2px !important; width: .8rem !important; }
+.pisos-leyenda .c-mes { background: var(--tinta-2); box-shadow: 0 0 0 1.5px var(--pagina), 0 0 0 2.3px var(--tinta-3); }
+.pisos-leyenda .c-nieve { background: none; border-radius: 0 !important; height: 0 !important; width: .8rem !important; border-top: 2px dotted #9aa6b4; }
+/* la leyenda como hipervínculos (Benjamin, 17-dic): lo que se apunta enciende sus registros en el mapa (flota-3d.js, focoEco) */
+.pisos-leyenda [data-foco] { pointer-events: auto; cursor: pointer; transition: color .15s; }
+.pisos-leyenda span[data-foco] { text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 2px; }
+.pisos-leyenda span[data-foco]:is(:hover, .activo), .pisos-leyenda li[data-foco]:is(:hover, .activo) b { color: var(--acento); }
+.pisos-leyenda li[data-foco] { margin: -.2rem -.3rem; padding: .2rem .3rem; border-radius: .35rem; }
+.pisos-leyenda li[data-foco]:is(:hover, .activo) { background: color-mix(in srgb, var(--acento) 9%, transparent); }
+.pisos-leyenda .meses { overflow: visible; }
+.pisos-leyenda .meses rect.golpe { fill: transparent; }
+.pisos-leyenda .meses g:is(:hover, .activo) rect.mes { fill: var(--acento); opacity: 1; }
+.pisos-leyenda .meses:has(g:hover) g:not(:hover) rect.ahora { opacity: .45; }
+/* eje de altitud de la portada (flota-3d.js lo arma y lo ubica; sólo se ve con .con-cumbre) */
+.eje-altura { display: none; position: absolute; inset: 0; pointer-events: none; font: 500 .8rem/1 "DM Sans", sans-serif; color: var(--tinta-3); }
+.eje-altura > * { position: absolute; }
+.eje-titulo { font-size: .7rem; letter-spacing: .06em; transform: translate(-50%, -100%); white-space: nowrap; }
+.eje-linea { width: 0; border-left: 1px solid color-mix(in srgb, var(--tinta-3) 60%, transparent); }
+.eje-marca { transform: translate(calc(-100% - .45rem), -50%); white-space: nowrap; }
+.eje-marca::after { content: ""; position: absolute; left: calc(100% + .2rem); top: 50%; width: .5rem; border-top: 1px solid color-mix(in srgb, var(--tinta-3) 60%, transparent); }
+.eje-marca.cima { color: var(--tinta); font-weight: 700; }
+.eje-marca.muda { min-width: 0; }
+.eje-marca:not(.cima) { opacity: 0; transition: opacity .35s; }
+.eje-marca.pasada { opacity: 1; }
+.eje-cima::after { opacity: 0; transform: scale(.3); transition: opacity .3s, transform .45s cubic-bezier(.3, 1.6, .5, 1); }
+.eje-cima.llego::after { opacity: 1; transform: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 22%, transparent); }
+.eje-cima { height: 0; border-top: 1px solid var(--acento); }
+/* tema claro (Benjamin, 14-dic): las curvas de nivel se aquietan alrededor del cono sur y detrás del título y la bajada,
+   con un velo suave del color del papel que se desvanece hacia afuera. Al entrar la cordillera, las curvas suben con
+   --estrellas-y, como las estrellas en el tema oscuro */
+@media (min-width: 47.51rem) {
+  [data-tema="claro"] .chile-fondo::before { content: ""; position: absolute; inset: -14% -28% -10% -22%; pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 46% 50%, color-mix(in srgb, var(--pagina) 88%, transparent) 45%, transparent 100%); }
+  [data-tema="claro"] .cordillera-texto h1, [data-tema="claro"] .cordillera-texto .entrada { position: relative; width: fit-content; }
+  [data-tema="claro"] .cordillera-texto h1::before, [data-tema="claro"] .cordillera-texto .entrada::before { content: ""; position: absolute; z-index: -1;
+    inset: -2.5rem -5rem; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--pagina) 88%, transparent) 55%, transparent 100%); }
+}
+/* terminada la animación (la línea llegó a la cumbre), el eje y la línea quedan al 50 % (Benjamin, 14-dic) */
+.eje-altura > .eje-titulo, .eje-altura > .eje-linea, .eje-altura > .eje-cima, .eje-altura > .eje-marca.cima { transition: opacity 1.2s ease .6s; }
+.eje-altura.reposa > *, .eje-altura.reposa > .eje-marca.pasada { opacity: .5; transition: opacity 1.2s ease .6s; }
+.eje-cima::after { content: ""; position: absolute; right: -3px; top: -3.5px; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
 /* con movimiento reducido el mapa no parte en ese cuadro (queda quieto en el final): la portada ocupa la pantalla */
 @media (prefers-reduced-motion: reduce) { .cordillera { height: auto; min-height: 100vh; min-height: 100svh; } }
 
 /* ─── mapa de inicio: queda fijo mientras se recorre .recorrido; la cámara baja según el avance ─── */
-.recorrido { height: 400vh; }   /* panorama y 3 paradas: SACEL con datos, la flota y el registro (2026-11-03; antes 200vh) */
-.portada { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; background: var(--cielo); }
+.recorrido { height: 600vh; }   /* panorama, sus 4 tarjetas de a una (50 vh cada una, 17-dic) y 3 paradas de 100 vh: SACEL con datos, la flota y el registro (2026-11-03; antes 400vh) */
+.portada { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; }   /* sin cielo propio: se ve el fondo de la página (14-dic) */
 .portada canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .portada::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--velo); }
 .camara { position: absolute; inset: -9% -7%; display: none; }
@@ -195,7 +406,14 @@ body:has(.cordillera) > .barra { position: absolute; top: 0; left: 0; right: 0; 
 .h1-en-viaje .h1-viajero { visibility: visible; }
 .h1-viaja.h1-en-viaje .cordillera h1, .h1-viaja.h1-en-mapa .cordillera h1 { visibility: hidden; }
 .h1-viaja:not(.h1-en-mapa) .mapa-marca { visibility: hidden; }
-.h1-viaja .cordillera .entrada, .h1-viaja .cordillera .alcance, .h1-viaja .bajar { opacity: max(0, calc(1 - var(--k, 0) * 8)); }   /* se van en el primer 1/8 del recorrido, antes de que el título las alcance */
+.h1-viaja .cordillera .entrada { opacity: max(0, calc(1 - var(--k, 0) * 8)); }
+/* la frase de alcance, el eje de altitud y la flecha aparecen con el primer gesto de bajar (Benjamin, 2026-12-14: «que
+   aparezcan después de un trigger de scroll ... luego que aparezca esto, agregas el botón para bajar»): sitio.js pone
+   .portada-revelada y --revela pasa de 0 a 1 (la flecha, un poco después). Se multiplican con el desvanecido del viaje */
+.h1-viaja .cordillera .alcance, .h1-viaja .eje-altura { opacity: calc(var(--revela) * max(0, 1 - var(--k, 0) * 8)); translate: 0 calc((1 - var(--revela)) * .75rem); }
+.h1-viaja .eje-altura { opacity: calc(.5 * var(--revela-2) * max(0, 1 - var(--k, 0) * 8)); }
+.h1-viaja .alcance-2 { opacity: var(--revela-2); }   /* eje y línea a la cima, semitransparentes (Benjamin, 14-dic) */
+.h1-viaja .bajar { opacity: calc(var(--revela-bajar) * max(0, 1 - var(--k, 0) * 8)); visibility: visible; }   /* se van en el primer 1/8 del recorrido, antes de que el título las alcance */
 @media (min-width: 47.51rem) and (prefers-reduced-motion: no-preference) {
   .con-mapa:not(.sin-3d) .recorrido .heroe { opacity: var(--k, 1); }   /* lo que asoma son sólo cumbres; el texto entra con el mapa */
 }
@@ -238,6 +456,54 @@ body:has(.cordillera) > .barra { position: absolute; top: 0; left: 0; right: 0; 
 .haceres .marca-sacel { font-family: var(--titulos); font-weight: 600; color: var(--acento); letter-spacing: -.01em; }   /* como el título «a SACEL.» (Benjamin, 2026-11-03) */
 .haceres small { display: block; margin-top: .35rem; font: 400 1rem/1.5 "DM Sans", sans-serif; color: var(--tinta-2); }   /* texto del sitio (antes .9 rem) */
 .haceres li[data-resalta] { cursor: default; }
+/* tarjetas con borde, para sugerir que se pasa el mouse por cada una y el mapa responde (Benjamin, 2026-12-14); al pasar
+   o enfocar, el borde toma el cobre del ícono y la tarjeta se levanta un poco */
+.haceres li[data-resalta] { padding: .9rem 1rem; border: 1px solid var(--linea); background: color-mix(in srgb, var(--pagina) 70%, transparent);
+  transition: border-color .2s, box-shadow .2s, transform .2s; }
+/* las cuatro tarjetas del mismo tamaño (Benjamin, 14-dic: «más o menos el mismo real estate en la pantalla»): filas
+   iguales, cada tarjeta ocupa su celda completa, y la columna un poco más ancha para que los títulos quepan en una línea */
+@media (min-width: 30.01rem) {
+  .haceres { grid-auto-rows: 1fr; max-width: 44rem; row-gap: clamp(1.25rem, 4vh, 2.5rem); }
+  .heroe .capa-empresa { max-width: 42rem; }   /* más ancha, para que el dibujo quepa a la izquierda del texto sin apretarlo (14-dic) */
+  /* tarjetas más compactas (Benjamin, 14-dic: «que ocupen menos real state»): menos relleno y separación, dibujo y
+     letras algo más chicos */
+  .haceres { row-gap: clamp(.75rem, 2.2vh, 1.4rem); column-gap: 1rem; margin-top: clamp(1.75rem, 5vh, 3.5rem); }
+  .haceres li[data-resalta] { padding: .7rem .9rem; gap: .8rem; }
+  .haceres li[data-resalta] svg.arte { width: 3.9rem; height: 3.9rem; }
+  .haceres b { font-size: 1.15rem; }
+  .haceres small { font-size: .9rem; line-height: 1.42; margin-top: .2rem; }
+  /* las cuatro como lista hacia abajo (Benjamin, 14-dic): una columna, cada tarjeta a lo ancho y de su propio alto */
+  .haceres { grid-template-columns: 1fr; grid-auto-rows: auto; row-gap: .6rem; max-width: 38rem; }   /* 14-dic: textos más largos en 3 líneas (antes 34 rem) */
+  .haceres li[data-resalta] { height: 100%; box-sizing: border-box; }
+}
+/* más color en las tarjetas (Benjamin, 14-dic): fondo con un velo del azul del logo, borde algo más marcado y el ícono
+   sobre una placa cobre clara; al pasar, el azul se intensifica */
+.haceres li[data-resalta] { background: color-mix(in srgb, var(--tinta) 6%, color-mix(in srgb, var(--pagina) 80%, transparent));
+  border-color: color-mix(in srgb, var(--tinta) 16%, transparent); }
+.haceres li[data-resalta]:hover, .haceres li[data-resalta]:focus-visible { background: color-mix(in srgb, var(--tinta) 10%, color-mix(in srgb, var(--pagina) 80%, transparent)); }
+/* dibujos abstractos de las tarjetas (Benjamin, 14-dic, con sus referencias): composiciones orgánicas de formas llenas
+   en la paleta de la cordillera (oliva, salvia, crema) con trazos del azul del logo y puntos; a la izquierda del texto */
+.haceres li[data-resalta] { gap: 1rem; align-items: center;
+  --arte-oliva: #7a7553; --arte-salvia: #a7ad8c; --arte-crema: #d9d3bd; --arte-trazo: var(--tinta); }
+[data-tema="oscuro"] .haceres li[data-resalta], :root:not([data-tema]) .haceres li[data-resalta] { --arte-oliva: #8d8862; --arte-salvia: #6f7658; --arte-crema: #b9b29a; }
+.haceres li[data-resalta] svg.arte { flex: none; width: 5.2rem; height: 5.2rem; padding: 0; border: 0; border-radius: 0; background: none;
+  fill: none; stroke: none; opacity: .92; transition: opacity .4s, transform .6s ease; overflow: visible; }
+.haceres li[data-resalta] svg.arte .o { fill: var(--arte-oliva); }
+.haceres li[data-resalta] svg.arte .s { fill: var(--arte-salvia); }
+.haceres li[data-resalta] svg.arte .c { fill: var(--arte-crema); }
+.haceres li[data-resalta] svg.arte .n { fill: none; stroke: var(--arte-trazo); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.haceres li[data-resalta] svg.arte .punteada { stroke-dasharray: 1 4; }
+.haceres li[data-resalta] svg.arte .p, .haceres li[data-resalta] svg.arte .p circle { fill: var(--arte-trazo); }
+.haceres li[data-resalta]:hover svg.arte, .haceres li[data-resalta]:focus-visible svg.arte { opacity: 1; }
+/* al pasar el mouse el dibujo se descompone (Benjamin, 14-dic): cada pieza se aleja un poco del centro y gira; sitio.js
+   calcula --dx, --dy y --giro de cada una a partir de su posición */
+.haceres li[data-resalta] svg.arte > * { transform-box: fill-box; transform-origin: center; transition: transform .7s cubic-bezier(.3, 1.6, .45, 1); }
+.haceres li[data-resalta]:hover svg.arte > *, .haceres li[data-resalta]:focus-visible svg.arte > * {
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--giro, 0deg)) scale(var(--escala, 1)); }
+@media (prefers-reduced-motion: reduce) { .haceres li[data-resalta] svg.arte, .haceres li[data-resalta] svg.arte > * { transition: opacity .4s; } .haceres li[data-resalta]:hover svg.arte > * { transform: none; } }
+.haceres li[data-resalta]:hover, .haceres li[data-resalta]:focus-visible { border-color: color-mix(in srgb, var(--acento) 70%, transparent);
+  box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--tinta) 45%, transparent); transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) { .haceres li[data-resalta] { transition: none; } .haceres li[data-resalta]:hover, .haceres li[data-resalta]:focus-visible { transform: none; } }
 .heroe[data-capa="empresa"] .capa-sacel, .heroe[data-capa="sacel"] .capa-empresa { pointer-events: none; }   /* comparten celda: sólo la visible recibe el mouse */
 .haceres li[data-resalta]:hover svg, .haceres li[data-resalta]:focus-visible svg { border-color: var(--acento); }
 .haceres li[data-resalta]:focus-visible { outline-offset: 4px; }
@@ -245,6 +511,51 @@ body:has(.cordillera) > .barra { position: absolute; top: 0; left: 0; right: 0; 
   fill: none; stroke: var(--tinta-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .haceres svg .ac { stroke: var(--acento); }
 @media (max-width: 30rem) { .haceres { grid-template-columns: 1fr; } }
+/* tarjetas del panorama, ronda del 17-dic (Benjamin): «que el texto aparezca por hover, así los otros están difuminados».
+   En escritorio con mouse cada tarjeta muestra sólo su dibujo y su título; la activa (mouse, foco o la parada de Av Pág,
+   flota-3d.js pone .activa y .atenuada) despliega su texto y las demás se difuminan. En el celular se ven completas.
+   Medidas en un mismo paso (1 rem): relleno, separación entre tarjetas y aire bajo la frase */
+@media (min-width: 47.51rem) and (hover: hover) {
+  .haceres { margin-top: 2rem; row-gap: .75rem; max-width: 30rem; }
+  .haceres li[data-resalta] { padding: .75rem 1.25rem .75rem 1rem; gap: 1rem; align-items: center;
+    transition: border-color .25s, box-shadow .25s, transform .25s, opacity .35s, filter .35s; }
+  .haceres li[data-resalta] svg.arte { width: 3rem; height: 3rem; }
+  .haceres li[data-resalta] > span { display: grid; grid-template-rows: auto 0fr; transition: grid-template-rows .4s ease; }
+  .haceres li[data-resalta] small { min-height: 0; overflow: hidden; margin-top: 0; opacity: 0; transition: opacity .3s ease, margin-top .4s ease; }
+  .haceres li[data-resalta]:is(.activa, :hover, :focus-visible) > span { grid-template-rows: auto 1fr; }
+  .haceres li[data-resalta]:is(.activa, :hover, :focus-visible) small { margin-top: .35rem; opacity: 1; transition-delay: .1s; }
+  .haceres li[data-resalta].activa { border-color: color-mix(in srgb, var(--acento) 70%, transparent);
+    background: color-mix(in srgb, var(--tinta) 10%, color-mix(in srgb, var(--pagina) 85%, transparent));
+    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--tinta) 45%, transparent); }
+  .haceres li[data-resalta].activa svg.arte { opacity: 1; }
+  .haceres li[data-resalta].atenuada, .haceres:has(li:hover) li[data-resalta]:not(:hover, .activa) { opacity: .45; filter: blur(1.5px); }
+}
+@media (min-width: 47.51rem) and (hover: hover) and (prefers-reduced-motion: reduce) {
+  .haceres li[data-resalta], .haceres li[data-resalta] > span, .haceres li[data-resalta] small { transition: none; }
+}
+/* columna del mapa (Benjamin, 17-dic, segunda vuelta: «que el texto se mueva más hacia la izquierda y abajo; aplícalo a
+   través de toda la página»): parte en la columna del resto de la página (.seccion), no corrida a la derecha de Chile como
+   la portada; el título viaja en diagonal. Y el bloque queda bajo el centro: la barra más un aire que crece con el alto
+   de la pantalla (cero en pantallas bajas, donde SACEL ocupa casi todo el alto). Productos y servicios hace lo mismo.
+   Reparto del aire (Benjamin, 17-dic: «la info está demasiado concentrada en un sector ... consistente con distintos
+   redimensionados»): el bloque (título, frase y tarjetas, o SACEL) se centra en la altura que deja la barra, y las
+   medidas de las tarjetas crecen con el alto (vh) y el ancho (vw) de la pantalla dentro de un mínimo y un máximo. Bajo
+   las tarjetas queda reservado el alto del texto que despliega la activa, para que el bloque no salte al abrirse */
+@media (min-width: 47.51rem) and (prefers-reduced-motion: no-preference) {
+  body:has(.cordillera) { --bajar-texto: clamp(0px, (100vh - 46rem) * .5, 6rem); --bajar-texto: clamp(0px, (100svh - 46rem) * .5, 6rem); }
+  .con-mapa:not(.sin-3d) body:has(.cordillera) .heroe { align-content: center; padding-top: calc(var(--alto-cabecera, 5.3rem) + var(--bajar-texto)); padding-bottom: clamp(.5rem, 2vh, 1.5rem); }
+  .prod-vivo body:has(.cordillera) .prod-relato { padding-block: calc(5.5rem + var(--bajar-texto) * .6) .5rem; }
+  .con-mapa:not(.sin-3d) body:has(.cordillera) .heroe .mapa-marca { margin-top: 0; }
+  .con-mapa:not(.sin-3d) body:has(.cordillera) .panorama { max-width: clamp(28rem, 32vw, 36rem); }
+}
+@media (min-width: 47.51rem) and (hover: hover) {
+  body:has(.cordillera) .haceres { margin-top: clamp(1.5rem, 4.5vh, 3.5rem); margin-bottom: clamp(3rem, 6vh, 4.5rem);
+    row-gap: clamp(.6rem, 1.7vh, 1.25rem); max-width: clamp(28rem, 31vw, 36rem); }
+  body:has(.cordillera) .haceres li[data-resalta] { padding: clamp(.7rem, 1.9vh, 1.3rem) clamp(1rem, 1.4vw, 1.5rem) clamp(.7rem, 1.9vh, 1.3rem) clamp(.8rem, 1vw, 1.2rem); gap: clamp(.8rem, 1.2vw, 1.3rem); }
+  body:has(.cordillera) .haceres li[data-resalta] svg.arte { width: clamp(2.6rem, 5.4vh, 4rem); height: clamp(2.6rem, 5.4vh, 4rem); }
+  body:has(.cordillera) .haceres b { font-size: clamp(1.05rem, .55rem + 1.6vh, 1.45rem); }
+  body:has(.cordillera) .haceres small { font-size: clamp(.86rem, .55rem + .9vh, 1rem); }
+}
 @media all {
   .con-mapa:not(.sin-3d) .heroe .mapa-marca { grid-area: 1 / 1; }
   .con-mapa:not(.sin-3d) .heroe .capa { grid-area: 2 / 1; padding-top: 0; }
@@ -277,7 +588,7 @@ h1 { margin-top: 1.25rem; font: 600 clamp(2.5rem, 6vw, 5.2rem)/1 var(--titulos);
 h1 em, h2 em { font-style: normal; color: var(--acento); }
 .entrada { margin-top: 1.5rem; font-size: clamp(1.08rem, 1.5vw, 1.25rem); color: var(--tinta-2); max-width: 36rem; }
 .entrada-2 { margin-top: 1rem; }
-.marca-sacel { font-weight: 700; color: var(--acento); }   /* SACEL en el primer párrafo, en el cobre de «a SACEL.» (2026-10-30) */   /* segundo párrafo de la portada: industria chilena y cordillera (2026-10-30) */
+.marca-sacel { font-weight: 700; color: var(--acento); }   /* SACEL en los párrafos, en el cobre de «a SACEL.» (2026-10-30); desde el 17-dic, en todos (sitio.js lo marca) */   /* segundo párrafo de la portada: industria chilena y cordillera (2026-10-30) */
 h2 { font: 600 clamp(1.9rem, 3.6vw, 3rem)/1.06 var(--titulos); letter-spacing: -.025em; max-width: 20ch; text-wrap: balance; }
 h3 { font: 600 1.35rem/1.2 var(--titulos); letter-spacing: -.012em; }
 h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spacing: 0; }
@@ -287,6 +598,16 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 /* ─── secciones ─── */
 .seccion { width: min(100% - 2.5rem, 80rem); margin: 0 auto; padding: clamp(4rem, 9vw, 7rem) 0; }
 .banda { background: var(--pagina-2); }
+/* halo (Benjamin, 17-dic: «evitemos que el efecto del background se interponga con los textos; déjales un par de pixeles
+   de diferencia»): cada texto lleva un contorno difuso del color del papel, de unos 3 px, que corta las curvas de nivel y
+   el grano del fondo alrededor de las letras. --halo es el color de lo que hay detrás: el papel, el de .banda, o nada en
+   lo que ya tiene fondo propio (tarjetas, leyenda, botones) */
+:root { --halo: var(--pagina); }
+.banda { --halo: var(--pagina-2); }
+main :is(h1, h2, h3, h4, p, li, dt, dd, small, figcaption, blockquote), .h1-viajero {
+  text-shadow: 0 0 1px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 3px var(--halo); }
+main :is(.haceres li, .pisos-leyenda, .taco-nota-pieza, .familia-raiz, .producto figure) { --halo: transparent; }
+main :is(.boton, button, .pausa, .guia-avpag) { text-shadow: none; }
 .cabeza { display: grid; gap: 1.25rem 4rem; grid-template-columns: 1fr; align-items: end; margin-bottom: clamp(2.5rem, 5vw, 3.5rem); }
 @media (min-width: 52rem) { .cabeza { grid-template-columns: 6fr 5fr; } }
 .cabeza p { color: var(--tinta-2); }
@@ -493,6 +814,63 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
    Dibujo dimensional estático: dos variantes del mismo plano, la horizontal y la vertical (celular). Sin animación.
    Colores sólo con las variables del tema, así sirve en claro y oscuro. */
 .seccion-sigue { padding-top: 0; }   /* sección que continúa a la anterior sobre el mismo fondo */
+/* tablero ilustrado de SACEL (Benjamin, 18-dic; sacel-tablero.js), con la estructura de Mapa SACEL en producción:
+   barra, lista de la flota, mapa y ficha del bus. Datos de ejemplo. En el celular se ocultan la lista y la barra de grupos */
+.tablero { margin: 0; }
+.tablero-ventana { border: 1px solid var(--linea); border-radius: 14px; overflow: hidden; background: var(--pagina);
+  box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--tinta) 45%, transparent); font-size: .78rem; color: var(--tinta-2); --halo: transparent; }
+.tablero small { display: block; font: 500 .62rem/1.2 "Plex Mono", monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--tinta-3); }
+.tablero-barra { display: flex; align-items: center; gap: 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--linea); background: var(--pagina-2); }
+.tablero-titulo { flex: 1; font: 600 1.05rem/1 var(--titulos); color: var(--tinta); letter-spacing: -.01em; }
+.tablero-grupo { display: inline-flex; border: 1px solid var(--linea); border-radius: .45rem; overflow: hidden; font-size: .72rem; }
+.tablero-grupo span { padding: .3rem .6rem; color: var(--tinta-3); }
+.tablero-grupo .activo { background: var(--tinta); color: var(--pagina); }
+.tablero-cuerpo { display: grid; grid-template-columns: 12rem minmax(0, 1fr) minmax(0, 1.25fr); height: 31rem; }
+.tablero-flota { border-right: 1px solid var(--linea); padding: .7rem .6rem; overflow: hidden; }
+.tablero-flota ol { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .15rem; }
+.tablero-flota li { display: grid; grid-template-columns: auto 1fr auto; column-gap: .45rem; align-items: baseline; padding: .4rem .45rem; border-radius: .4rem; }
+.tablero-flota li b { font: 600 .9rem/1.1 var(--titulos); color: var(--tinta); }
+.tablero-flota li span { font: 500 .62rem/1 "Plex Mono", monospace; color: var(--tinta-3); }
+.tablero-flota li small { grid-column: 1 / -1; text-transform: none; letter-spacing: 0; font: 400 .72rem/1.3 "DM Sans", sans-serif; margin-top: .1rem; }
+.tablero-flota li::after { content: ""; grid-row: 1; grid-column: 3; width: .45rem; height: .45rem; border-radius: 50%; background: var(--tinta); }
+.tablero-flota li.exceso::after { background: var(--acento); }
+.tablero-flota li.detenido::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tinta-3); }
+.tablero-flota li.activo { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
+.tablero-mapa { position: relative; border-right: 1px solid var(--linea); background: color-mix(in srgb, var(--tinta) 3%, var(--pagina)); }
+.tablero-mapa canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tablero-leyenda { position: absolute; left: .7rem; bottom: .6rem; display: grid; gap: .25rem; padding: .45rem .6rem; border: 1px solid var(--linea); border-radius: .45rem; background: var(--pagina); font-size: .68rem; color: var(--tinta-3); }
+.tablero-leyenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.tablero-leyenda i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--tinta); }
+.tablero-leyenda i.exceso { background: var(--acento); }
+.tablero-leyenda i.detenido { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tinta-3); }
+.tablero-ficha { padding: .8rem .9rem; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: .6rem; min-width: 0; }
+.ficha-cabeza { display: flex; gap: .9rem; align-items: center; }
+.ficha-placa { flex: none; padding: .35rem .55rem; border: 2px solid var(--tinta); border-radius: .35rem; font: 600 .95rem/1 "Plex Mono", monospace; color: var(--tinta); letter-spacing: .04em; }
+.ficha-cabeza dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: .05rem .6rem; font-size: .72rem; }
+.ficha-cabeza dt { color: var(--tinta-3); }
+.ficha-cabeza dd { margin: 0; color: var(--tinta); }
+.ficha-lecturas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+.ficha-lecturas div { padding: .45rem .5rem; border: 1px solid var(--linea); border-radius: .45rem; }
+.ficha-lecturas b { display: block; margin-top: .2rem; font: 600 .95rem/1.1 var(--titulos); color: var(--tinta); white-space: nowrap; }
+.ficha-lecturas .exceso { border-color: var(--acento); }
+.ficha-lecturas .exceso b { color: var(--acento); }
+.ficha-tramas i { display: block; height: .7rem; margin-top: .35rem; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--tinta) 55%, transparent) 0 2px, color-mix(in srgb, var(--tinta) 25%, transparent) 2px 5px),
+    color-mix(in srgb, var(--tinta) 8%, transparent); }
+.ficha-pestanas { display: flex; gap: .3rem; border-bottom: 1px solid var(--linea); font-size: .7rem; }
+.ficha-pestanas span { padding: .3rem .5rem; color: var(--tinta-3); }
+.ficha-pestanas .activo { color: var(--tinta); box-shadow: inset 0 -2px var(--tinta); font-weight: 600; }
+.ficha-grafico { width: 100%; height: 100%; min-height: 7rem; overflow: visible; }
+.ficha-ejes { display: flex; justify-content: space-between; margin: 0; font: 500 .6rem/1 "Plex Mono", monospace; color: var(--tinta-3); }
+.tablero figcaption { margin-top: .9rem; font-size: .82rem; color: var(--tinta-3); }
+@media (max-width: 60rem) {
+  .tablero-cuerpo { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .tablero-flota, .tablero-grupo { display: none; }
+  .tablero-mapa { border-right: 0; border-bottom: 1px solid var(--linea); height: 15rem; }
+  .tablero-ficha { grid-template-rows: auto; }
+  .ficha-grafico { height: 8rem; }
+  .ficha-lecturas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .dibujo { margin: 0; }
 .dibujo .dib { display: block; width: 100%; height: auto; max-width: 56rem; margin-inline: auto; --dib-ranura: color-mix(in srgb, var(--tinta) 6%, var(--pagina)); }
 .dibujo .dib-v { display: none; max-width: 24rem; }
@@ -563,11 +941,12 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 .pie nav ul { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .3rem 1.4rem; }
 .pie a { text-decoration: none; }
 .pie a:hover { color: var(--tinta); }
-.pie .atribucion { color: var(--tinta-3); font-size: .72rem; line-height: 1.5; }
+.pie .atribucion { color: var(--tinta-3); font-size: .6rem; line-height: 1.5; }   /* más chica (Benjamin, 17-dic; antes .72rem) */
+.pie .atribucion .credito { font-size: .72rem; }   /* la autoría del sitio, más grande que las fuentes de datos (17-dic) */
 .pie .atribucion a { text-decoration: underline; text-decoration-color: var(--linea); }
 
 /* ─── exploración del tacógrafo (productos.html, tacografo-3d.js): adaptada de la animación de Benjamin ─── */
-.taco-story { position: relative; height: 420vh; height: 420svh;   /* 2026-10-30: compacta, con pausas para las notas */ isolation: isolate; border-bottom: 1px solid var(--linea); }
+.taco-story { position: relative; height: 300vh; height: 300svh;   /* 2026-10-30: compacta, con pausas para las notas; 18-dic: de 420 a 300 con scroll libre */ isolation: isolate; border-bottom: 1px solid var(--linea); }
 .taco-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
   background: radial-gradient(ellipse at 70% 48%, var(--taco-halo) 0, transparent 62%), var(--pagina); }
 :root, :root[data-tema="oscuro"] { --taco-halo: rgba(40, 62, 150, .32); }
@@ -584,7 +963,7 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 .taco-guias { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .taco-guias path { fill: none; stroke: var(--acento); stroke-width: 1; }
 .taco-guias circle { fill: var(--acento); }
-.taco-nota-pieza { position: absolute; max-width: 15rem; padding: .45rem .6rem; border-left: 2px solid var(--acento); background: color-mix(in srgb, var(--pagina) 88%, transparent);
+.taco-nota-pieza { position: absolute; max-width: 12rem; padding: .45rem .6rem; border-left: 2px solid var(--acento); background: color-mix(in srgb, var(--pagina) 88%, transparent);
   font-size: .8rem; line-height: 1.35; color: var(--tinta-2); visibility: hidden; transition: top .2s ease; }
 .taco-nota-pieza b { display: block; font: 500 .68rem/1.2 "Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--acento); margin-bottom: .15rem; }
 .taco-chile { margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--linea); font: 600 clamp(1.25rem, 2.1vw, 1.75rem)/1.15 var(--titulos); color: var(--tinta); opacity: 0; }
@@ -601,7 +980,7 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 .taco-progress::-webkit-progress-bar { background: var(--linea); }
 .taco-progress::-webkit-progress-value { background: var(--acento); }
 .taco-progress::-moz-progress-bar { background: var(--acento); }
-.taco-nota { position: absolute; z-index: 2; right: max(1.25rem, calc((100% - 80rem) / 2)); top: 1.2rem; font-size: .75rem; color: var(--tinta-3); max-width: 22rem; text-align: right; }
+.taco-nota { position: absolute; z-index: 2; left: max(1.25rem, calc((100% - 80rem) / 2)); bottom: 4.6rem; font-size: .7rem; color: var(--tinta-3); max-width: 24rem; }   /* abajo a la izquierda, sobre la barra de etapas (18-dic; antes arriba a la derecha, flotando bajo la portada, y luego tapando notas) */   /* junto al modelo, sobre la barra de etapas (18-dic; antes arriba, flotando bajo la portada) */
 @media (max-width: 47.5rem) {
   .taco-copy { top: 7%; transform: none; left: 1.25rem; right: 1.25rem; width: auto; }
   .taco-copy h2 { font-size: clamp(1.9rem, 8vw, 2.6rem); }
@@ -614,6 +993,29 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
   .taco-nota { top: auto; bottom: 7rem; left: 1.25rem; text-align: left; font-size: .66rem; }
 }
 @media (max-width: 23rem) { .taco-nav a span { display: none; } .taco-nav a { font-size: .8rem; padding-inline: .4rem; } }
+
+/* Productos y servicios, revisión del 18-dic (Benjamin): submenú fijo, periféricos con un mismo marco, cierre a lo ancho
+   y la normativa en una línea */
+.subnav { position: sticky; top: var(--alto-barra, 0px); z-index: 11; background: color-mix(in srgb, var(--pagina) 88%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--linea); }
+.subnav ul { list-style: none; margin: 0 auto; padding: 0; width: min(100% - 2.5rem, 80rem); display: flex; gap: clamp(1rem, 3vw, 2.25rem); overflow-x: auto; scrollbar-width: none; }
+.subnav a { display: block; padding: .85rem 0 .75rem; font-size: .85rem; color: var(--tinta-3); text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; }
+.subnav a:hover { color: var(--tinta); }
+.subnav a[aria-current="true"] { color: var(--tinta); border-bottom-color: var(--acento); }
+/* bajo la barra fija (sitio.js mide --alto-barra y --tope-subnav, barra más submenú): ni los anclajes ni la escena fija del
+   tacógrafo quedan tapados */
+html:has(.subnav) { scroll-padding-top: calc(var(--tope-subnav, 6.5rem) + .75rem); }
+body:has(.subnav) .taco-stage { top: var(--tope-subnav, 0px); height: calc(100vh - var(--tope-subnav, 0px)); height: calc(100svh - var(--tope-subnav, 0px)); }
+.producto figure { border: 1px solid var(--linea); background: var(--pagina-2); }   /* el mismo marco para las tres fotos */
+.producto figure.recorte { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--acento) 10%, var(--pagina-2)) 0, var(--pagina-2) 70%); }
+.producto figure.recorte img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35)); }
+.medida { display: grid; gap: 1rem 4rem; grid-template-columns: 1fr; align-items: end; padding: clamp(2.5rem, 6vw, 4rem) 0 0; border-top: 1px solid var(--linea); }
+@media (min-width: 52rem) { .medida { grid-template-columns: 6fr 5fr; } }
+.medida h3 { margin-top: .6rem; font: 600 clamp(1.6rem, 2.6vw, 2.1rem)/1.1 var(--titulos); letter-spacing: -.02em; }
+.medida p { color: var(--tinta-2); }
+.medida .acciones { margin-top: 1rem; }
+.normas { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--linea); font-size: .88rem; color: var(--tinta-3); max-width: 60rem; }
+.normas + .acciones { margin-top: 1.25rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
 
 /* certificado ISO (iso.html, 2026-10-30): la imagen a la izquierda, la ficha y la descarga a la derecha */
 .certificado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem 4rem; align-items: start; }
@@ -683,6 +1085,7 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; padding: clamp(4rem, 9vh, 6.5rem) 0 1.5rem; gap: 1rem 3rem; }
 .empresa-texto { max-width: 34rem; }
 .empresa-texto h2 { margin-top: .9rem; }
+.empresa-intro { margin: 1.25rem 0 1.75rem; max-width: 34rem; color: var(--tinta-2); }   /* entre el título y la línea de tiempo (18-dic) */
 .empresa-resena details { border-top: 1px solid var(--linea); }
 .empresa-resena summary { display: grid; grid-template-columns: 4ch 1fr auto; gap: .85rem;
   align-items: baseline; padding: .65rem 0; font-weight: 600; cursor: pointer; }
@@ -691,6 +1094,15 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 .empresa-resena summary::after { content: "+"; color: var(--acento); }
 .empresa-resena details[open] summary::after { content: "−"; }
 .empresa-resena details p { padding: 0 1rem .85rem 0; margin: 0; color: var(--tinta-2); }
+/* línea de tiempo (Benjamin, 17-dic: «agrégale una línea vertical como línea de tiempo»): un punto por fecha sobre una
+   línea que baja de un punto al siguiente; el punto de la fecha abierta, lleno en cobre */
+.empresa-resena { --lt-x: .3rem; --lt-sangria: 1.5rem; }
+.empresa-resena details { position: relative; padding-left: var(--lt-sangria); border-top: 0; }
+.empresa-resena details::before { content: ""; position: absolute; z-index: 1; left: calc(var(--lt-x) - .3rem); top: 1.05rem; width: .6rem; height: .6rem;
+  box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--acento); background: var(--pagina); transition: background .3s; }
+.empresa-resena details[open]::before { background: var(--acento); }
+.empresa-resena details:not(:last-of-type)::after { content: ""; position: absolute; left: calc(var(--lt-x) - .5px); top: 1.35rem; bottom: -1.05rem; width: 1px;
+  background: color-mix(in srgb, var(--acento) 55%, transparent); }
 .empresa-texto .acciones { margin-top: 1.25rem; }
 .empresa-sellos { justify-self: end; display: grid; justify-items: center; gap: .6rem; }
 .sellos-chicos { grid-template-columns: repeat(2, 7.6rem); gap: .4rem .6rem; }
@@ -702,13 +1114,14 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 @media (min-width: 47.51rem) {
   .empresa-casona { overflow: visible; }
   .empresa-escena { position: relative; min-height: 100svh; overflow: hidden; }
-  .casona-fondo { inset: 49% 2% auto auto; width: 39.5%; height: 45.5%; }
-  .empresa-capas { grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto auto;
+  .casona-fondo { inset: 58% 3% auto auto; width: 29%; height: 36%; }   /* más chica (Benjamin, 17-dic: «que la casona no tenga tanto espacio en pantalla»; antes 39,5 % × 45,5 %) */
+  .empresa-capas { grid-template-columns: 1.1fr 1fr; grid-template-rows: auto auto auto auto;
     align-content: center; align-items: start; gap: .8rem clamp(1.5rem, 4vw, 4rem); }
   .empresa-texto { display: contents; }
   .empresa-texto > .sello { grid-area: 1 / 1; }
   .empresa-texto h2 { grid-area: 2 / 1; margin-top: 0; max-width: 18ch; }
-  .empresa-resena { grid-area: 3 / 1; max-width: 56ch; }
+  .empresa-intro { grid-area: 3 / 1; margin: .4rem 0 .9rem; max-width: 56ch; }
+  .empresa-resena { grid-area: 4 / 1; max-width: 56ch; }
   .empresa-resena p:first-child { margin-top: 0; }
   .empresa-sellos { grid-area: 2 / 2; justify-self: end; }
   .sellos-chicos { grid-template-columns: repeat(4, minmax(0, 6.4rem)); gap: .4rem; }
@@ -716,7 +1129,7 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
   .sellos-chicos p { max-width: 4.9rem; }
 }
 @media (min-width: 47.51rem) and (prefers-reduced-motion: no-preference) {
-  .empresa-casona { min-height: 175svh; }
+  .empresa-casona { min-height: 100svh; }   /* la cámara sigue al mouse, ya no gira con el scroll (17-dic; antes 175svh y luego 150svh) */
   .empresa-escena { position: sticky; top: 0; }
 }
 @media (max-width: 47.5rem) {
@@ -751,13 +1164,27 @@ h4, .pasos h3, .tiempo h3 { font: 600 1rem/1.3 "DM Sans", sans-serif; letter-spa
 .prod-fases li.atenuado { opacity: .5; }
 .prod-fases li.atenuado p { max-height: 0; opacity: 0; margin-top: 0; }
 .prod-relato .acciones { margin-top: 1.75rem; }
-.prod-vivo .prod-recorrido { height: 300vh; }
+/* entrada «qué es un tacógrafo» (Benjamin, 18-dic; productos-relato.js pone .en-intro en la primera parada): visible en esa
+   parada, plegada en las demás; mientras se lee, las tres fases quedan atenuadas y plegadas */
+.prod-intro { margin-top: 1.5rem; max-width: 34rem; color: var(--tinta-2); max-height: 12em; overflow: hidden; transition: max-height .7s ease, opacity .6s ease, margin-top .7s ease; }
+.prod-vivo .prod-relato:not(.en-intro) .prod-intro { max-height: 0; opacity: 0; margin-top: 0; }
+.prod-vivo .prod-recorrido { height: 400vh; }   /* 4 fases (18-dic: ¿Qué es un tacógrafo? antes de Hecho en Andes; antes 300vh) */
 .prod-vivo .prod-relato { position: sticky; top: 0; height: 100vh; height: 100svh; padding-block: 5.5rem 1.5rem;
   display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); gap: 2rem; align-items: center; }
 .prod-escena { position: relative; height: min(70vh, 38rem); min-height: 24rem; margin-top: 1.5rem; }
 .prod-vivo .prod-escena { height: min(80vh, 46rem); margin-top: 0; }
 .prod-escena .esc { position: absolute; left: 0; top: 0; width: 10rem; will-change: left, top, width, opacity; }
 .prod-escena .esc svg { display: block; width: 100%; height: auto; }
+.prod-escena .esc-rotulo { display: none; }
+.prod-vivo .prod-relato:has(.prod-fases li:nth-child(2).destacado) .esc-rotulo {
+  display: block; position: absolute; top: calc(100% + .35rem); left: 50%;
+  transform: translateX(-50%); width: 7.5rem; margin: 0; text-align: center;
+  color: var(--tinta-2); font-size: .75rem; line-height: 1.3;
+  opacity: var(--rotulos-perifericos, 1);
+}
+.prod-escena .esc-rotulo strong { display: block; color: var(--tinta); font-weight: 600; }
+.prod-escena .esc-rotulo span { display: block; margin-top: .2rem; }
+
 .prod-escena .ilus-pulso { display: none; }
 .prod-escena .ilus-taco { fill: var(--pagina); stroke: var(--acento); stroke-width: 2.2; }
 .prod-escena .ilus-taco-antena { fill: none; stroke: var(--acento); stroke-width: 2; stroke-linecap: round; }

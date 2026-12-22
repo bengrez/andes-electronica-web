@@ -10,7 +10,7 @@
      externo; sin formularios ni objetos incrustados. scripts/ensamblar.py completa los hashes de los scripts en línea. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-i1uhbxgs379buIGf1G29L+VIdlkQ9jLfFOSW2JcQ5h0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <link rel="icon" href="img/logo-andes.svg" type="image/svg+xml">
-<link rel="stylesheet" href="base.css?v=trayectoria1">
+<link rel="stylesheet" href="base.css?v=20261222a">
 <script>
 /* Antes de pintar: tema elegido (o el del sistema). */
 (function () {
@@ -50,15 +50,18 @@
        borde superior del mapa de la sección siguiente (sus cumbres nevadas), primero como imagen fija de su primer
        cuadro y, al bajar, el mapa vivo (scripts/renderizar_mapa_inicial.cjs, base.css --mapa-inicial). -->
   <section class="cordillera" aria-labelledby="t-inicio">
+    <!-- Chile de Arica a Punta Arenas, muy tenue detrás de la columna de texto; se dibuja de norte a sur al revelarse la frase
+         de alcance (Benjamin, 2026-12-14). Siluetas: img/cono-sur-chile.png e img/cono-sur-vecinos.png (Natural Earth 1:50m, dominio público) -->
+    <div class="chile-fondo" aria-hidden="true"><span class="chile-vecinos"></span><span class="chile-silueta"></span><span class="chile-punto arica">Arica</span><span class="chile-punto punta-arenas">Punta Arenas</span></div>
     <div class="cordillera-texto">
       <h1 id="t-inicio">Andes Electrónica</h1>
-      <p class="entrada">Desde 1991 desarrollando servicios y productos electrónicos de la más alta calidad.</p>
-      <p class="alcance">Electrónica a la altura de Chile, probada por nuestros clientes de Arica a Punta&nbsp;Arenas.</p>
+      <p class="entrada">Desde 1991, electrónica hecha en Chile para los caminos de Chile.</p>
+      <p class="alcance"><span class="alcance-1">De Arica a Punta&nbsp;Arenas,</span> <span class="alcance-2">electrónica chilena a la <span class="altura">altura</span> de su territorio.</span></p>
     </div>
     <a class="bajar" href="#mapa" aria-label="Bajar a la siguiente sección"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></a>
   </section>
 
-<div class="recorrido" id="mapa" data-etapas="0.3333,0.6667,1">
+<div class="recorrido" id="mapa" data-etapas="0.1,0.2,0.3,0.4,0.6,0.8,1">   <!-- panorama, sus 4 tarjetas de a una y las 3 paradas de SACEL (flota-3d.js, TRAMO_TARJETAS) -->
 <div class="portada">
   <canvas id="cielo" aria-hidden="true"></canvas>
   <canvas id="flota3d" aria-hidden="true" data-alturas="img/alturas-3d.png"
@@ -66,7 +69,7 @@
   <div class="camara" aria-hidden="true"><canvas id="flota" data-relieve-oscuro="img/relieve-noche.webp" data-relieve-claro="img/relieve-dia.webp"></canvas></div>
   <canvas id="flota-reg" aria-hidden="true"></canvas>
   <aside class="cuaderno" hidden aria-label="Cuaderno de campo">
-    <small>Cuaderno de campo · H-25</small>
+    <small>Cuaderno de campo</small>
     <h3 id="comun"></h3>
     <i id="cientifico"></i>
     <p id="fecha"></p>
@@ -79,27 +82,27 @@
     <!-- panorama de Andes antes de SACEL (Benjamin, 2026-11-02), adaptado de la frase del sitio oficial; con el mapa quieto.
          Al seguir bajando parten la cámara y los buses, y entra SACEL (flota-3d.js, SACEL_ENTRA). -->
     <div class="capa capa-empresa" role="region" aria-label="Qué hace Andes Electrónica">
-      <p class="entrada panorama">Diseñamos, fabricamos y mantenemos electrónica a lo largo de Chile.</p>
-      <!-- etiquetas con un dibujo simple por actividad (Benjamin, 2026-11-02: «de bajo contenido cognitivo»); las
+      <p class="entrada panorama">Equipos, plataforma, instalación y soporte para su flota, de un mismo proveedor.</p>
+      <!-- etiquetas con un dibujo abstracto y grande de fondo (Benjamin, 2026-12-14: «más etéreos, que guarden menos relación con cada card ... algo más artístico»; antes, un ícono simple por actividad); las
            actividades son las de la frase del sitio oficial, agrupadas en 4 (Benjamin); las descripciones salen de sus fichas (Diseño PCB, Sistema
            SACEL, I+D) y de servicios.html. Las que tienen lugar en el mapa lo señalan al pasar o enfocar (data-resalta) -->
       <ul class="haceres">
-        <li data-resalta="flota" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle class="ac" cx="12" cy="11" r="2.2"/></svg><span><b>Rastreo de flotas</b><small><span class="marca-sacel">SACEL</span> muestra en línea cómo circulan los buses y camiones.</small></span></li>
-        <li data-resalta="iot nube" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="14" height="11" rx="1.5"/><rect class="ac" x="6" y="12" width="5" height="5" rx=".8"/><path d="M13 13h2M13 16h2M17 9V5"/><path class="ac" d="M19.5 3.5a3.5 3.5 0 0 1 0 4M21.5 2a6 6 0 0 1 0 7"/></svg><span><b>Equipos electrónicos</b><small>Fabricamos tacógrafos y periféricos para buses y camiones.</small></span></li>
-        <li data-resalta="ruta" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span><b>Soporte técnico</b><small>Instalamos y mantenemos los equipos SACEL en terreno.</small></span></li>
-        <li data-resalta="especies" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h6l3 3h7M4 17h5l3-3h8M13 10v4"/><circle class="ac" cx="13" cy="10" r="1.6"/><circle class="ac" cx="12" cy="14" r="1.6"/><circle cx="4" cy="7" r="1.3"/><circle cx="4" cy="17" r="1.3"/></svg><span><b>Diseño e investigación</b><small>Desarrollamos electrónica a medida. En el mapa puedes explorar registros de flora y fauna a lo largo de la ruta H-25.</small></span></li>
+        <li data-resalta="iot nube" tabindex="0"><svg class="arte" viewBox="0 0 100 100" aria-hidden="true"><path class="c" d="M18 34c4-18 30-24 46-14s26 32 14 48-40 18-54 6-10-28-6-40z"/><path class="n" d="M8 50h12M80 50h12M50 8v12M50 80v12M14 22l10 8M76 70l10 8"/><circle class="n" cx="50" cy="50" r="26"/><circle class="o" cx="50" cy="50" r="18"/><circle class="c" cx="50" cy="50" r="11"/><circle class="n" cx="50" cy="50" r="6"/><circle class="p" cx="50" cy="50" r="2.6"/><circle class="s" cx="26" cy="78" r="7"/><circle class="p chico" cx="80" cy="22" r="2"/></svg><span><b>Equipos electrónicos</b><small>Un tacógrafo que se conecta a su vehículo por CAN, OBD2 o GPS, identifica a cada conductor con su tarjeta y registra cada segundo de conducción. Diseñado y fabricado en Chile.</small></span></li>
+        <li data-resalta="flota nube" tabindex="0"><svg class="arte" viewBox="0 0 100 100" aria-hidden="true"><path class="s" d="M22 20c22-10 46 2 44 20s-34 14-38 32 22 22 44 12l4 10c-28 14-62 4-58-22s38-22 38-34-18-12-30-8z"/><path class="n" d="M18 30c18-14 50-10 50 8s-36 18-36 34 26 18 48 6"/><path class="o" d="M60 74c8-2 16-8 18-16l8 2c-2 12-12 20-24 22z"/><circle class="p" cx="82" cy="24" r="3.2"/><circle class="p chico" cx="74" cy="16" r="1.6"/><circle class="p chico" cx="88" cy="36" r="1.4"/><path class="n punteada" d="M12 84c10-4 18-2 26 2"/></svg><span><b>Rastreo de flotas</b><small><span class="marca-sacel">SACEL</span> entrega en línea la posición, la velocidad y el conductor de cada vehículo. Alerta los excesos y reúne bitácoras y tiempos de conducción y descanso.</small></span></li>
+        <li data-resalta="ruta" tabindex="0"><svg class="arte" viewBox="0 0 100 100" aria-hidden="true"><path class="o" d="M14 86V54a30 30 0 0 1 60 0v32h-10V54a20 20 0 0 0-40 0v32z"/><path class="s" d="M24 86V54a20 20 0 0 1 40 0v32h-9V54a11 11 0 0 0-22 0v32z"/><path class="n" d="M8 86V52a36 36 0 0 1 72 0v34"/><path class="c" d="M66 86l14-22 14 22z"/><circle class="p" cx="80" cy="30" r="3"/><path class="n" d="M6 86h88"/></svg><span><b>Soporte técnico</b><small>Instalamos SACEL en buses y camiones y capacitamos a su equipo. Después seguimos en ruta: mantenimiento, reparaciones y firmware actualizado a distancia.</small></span></li>
+        <li data-resalta="pisos" tabindex="0"><svg class="arte" viewBox="0 0 100 100" aria-hidden="true"><path class="s" d="M20 28c10-14 34-12 40 2s-6 26-20 28-30-16-20-30z"/><path class="o" d="M48 52c12-8 32-4 36 10s-8 26-22 24-24-26-14-34z"/><path class="c" d="M16 64c6-8 20-6 22 2s-6 16-14 14-12-10-8-16z"/><path class="n" d="M8 50c10-8 18 8 28 0s18-8 28 0 18 8 28 0"/><g class="p chico"><circle cx="30" cy="36" r="1.4"/><circle cx="38" cy="30" r="1.4"/><circle cx="36" cy="42" r="1.4"/><circle cx="26" cy="44" r="1.4"/><circle cx="62" cy="66" r="1.4"/><circle cx="70" cy="60" r="1.4"/><circle cx="72" cy="72" r="1.4"/><circle cx="64" cy="78" r="1.4"/></g><circle class="p" cx="82" cy="22" r="3"/></svg><span><b>Diseño e investigación</b><small>Electrónica a medida: del problema al prototipo, las pruebas y la puesta en marcha. Un ejemplo en el mapa: los pisos de vegetación de esta ruta, con registros reales de flora y fauna.</small></span></li>
       </ul>
     </div>
     <section class="capa capa-sacel" aria-labelledby="t-sacel">
       <h2 id="t-sacel">Cada viaje llega <em>a SACEL.</em></h2>
-      <p class="entrada">Tacógrafos a bordo que registran cada viaje y una plataforma que lo reúne todo.</p>
+      <p class="entrada">Usted ve en línea lo que el tacógrafo registra a bordo.</p>
       <div class="acciones"><a class="boton" href="sacel.html">Conocer SACEL</a><a class="enlace" href="productos.html">Ver productos</a></div>
       <div class="sacel-datos">
         <ol class="pasos">
           <!-- 3 fases, una por parada del mapa (Benjamin, 2026-11-03): la activa se destaca y muestra su texto -->
-          <li><h3>Captura y transmisión</h3><p>El tacógrafo registra la conducción segundo a segundo, con la tripulación identificada por su tarjeta, y la transmite en línea a la plataforma por la red 4G-LTE.</p></li>
-          <li><h3>Operación y seguridad</h3><p>Posición en tiempo real, monitoreo de la flota y sus alertas, reportes y mantenciones.</p></li>
-          <li><h3>Registro y cumplimiento</h3><p>Bitácora, tiempos de conducción y descanso, e infracciones laborales.</p></li>
+          <li><h3>Captura y transmisión</h3><p>Cada segundo, con conductor identificado, en línea por 4G-LTE.</p></li>
+          <li><h3>Operación y seguridad</h3><p>Su flota en tiempo real: posición, alertas, reportes y mantenciones.</p></li>
+          <li><h3>Registro y cumplimiento</h3><p>Bitácora, tiempos de conducción y descanso e infracciones laborales, siempre a mano.</p></li>
         </ol>
       </div>
     </section>
@@ -114,13 +117,15 @@
        2) los periféricos que se le conectan; 3) SACEL (la nube del mapa), el ida y vuelta de datos y firmware, y la flota.
        Texto a la izquierda con las 3 fases (la activa se destaca y despliega su texto), escena a la derecha
        (productos-relato.js). En el celular, la escena recorre sola las fases bajo el título; con movimiento reducido, quieta. -->
-  <div class="prod-recorrido" data-etapas="0.5,1">
+  <div class="prod-recorrido" data-etapas="0.3333,0.6667,1">
   <section class="seccion prod-relato" aria-labelledby="t-productos" data-fijo>
     <div class="prod-texto">
       <p class="sello">Productos y servicios</p>
       <h2 id="t-productos">Hardware propio, <em>en sintonía con SACEL.</em></h2>
+      <!-- qué es un tacógrafo (Benjamin, 18-dic): entrada sin número, en la primera parada; se pliega al llegar a la fase 1 -->
+      <p class="prod-intro">Un tacógrafo es el registrador que va en el tablero del vehículo. Anota, segundo a segundo, la velocidad, los kilómetros y los tiempos de conducción y descanso de cada conductor; con esos datos la flota cumple la normativa de transporte.</p>
       <ol class="pasos prod-fases">
-        <li><h3>Hecho en Andes</h3><p>Diseñamos y fabricamos el tacógrafo en Chile. Por fuera se ve igual que siempre; por dentro lo hemos rediseñado versión tras versión, hasta la v.4 de hoy.</p></li>
+        <li><h3>Hecho en Andes</h3><p>Diseñamos y fabricamos el tacógrafo en Chile. Por fuera se ve igual que siempre; por dentro lo hemos rediseñado versión tras versión, hasta la v.4 de hoy. Se comunica con el vehículo y con SACEL.</p></li>
         <li><h3>Lo que se conecta</h3><p>Cada conductor de la flota se identifica con su tarjeta SmartCard, y el display informa a los pasajeros.</p></li>
         <li><h3>En sintonía con SACEL</h3><p>Cada viaje sube en línea a SACEL por 4G-LTE y, desde SACEL, se actualiza el firmware de cada equipo, en toda la flota.</p></li>
       </ol>
@@ -130,7 +135,7 @@
       <div class="esc esc-taco">
 <!-- ilustracion-tacografo -->
 <svg class="ilus ilus-tacografo" viewBox="0 0 500 190" role="img" aria-labelledby="ilus-tacografo-t">
-  <title id="ilus-tacografo-t">Tacógrafo 4.0 dibujado con las curvas de nivel de la ruta H-25; un pulso de cobre sube hacia SACEL.</title>
+  <title id="ilus-tacografo-t">Tacógrafo 4.0 dibujado con curvas de nivel; un pulso de cobre sube hacia SACEL.</title>
   <path class="ilus-cara-sup" d="M14 52L36 38H488L466 52Z"/>
   <path class="ilus-cara-lado" d="M472 58L494 44V158L472 172Z"/>
   <defs><clipPath id="ilus-tacografo-silueta"><rect x="8" y="52" width="464" height="126" rx="10"/></clipPath></defs>
@@ -155,7 +160,7 @@
       <div class="esc esc-smartcard">
 <!-- ilustracion-smartcard -->
 <svg class="ilus ilus-smartcard" viewBox="0 0 290 230" role="img" aria-labelledby="ilus-smartcard-t">
-  <title id="ilus-smartcard-t">Tarjeta SmartCard dibujada con las curvas de nivel de la ruta H-25; un pulso de cobre sube hacia SACEL.</title>
+  <title id="ilus-smartcard-t">Tarjeta SmartCard dibujada con curvas de nivel; un pulso de cobre sube hacia SACEL.</title>
   <defs><clipPath id="ilus-smartcard-silueta"><rect x="10" y="52" width="270" height="170" rx="14"/></clipPath></defs>
   <path class="ilus-curvas" clip-path="url(#ilus-smartcard-silueta)" d="M21.5 222.2 9.5 214.1 M12.3 78.9 20.1 72.8 27.9 71.1 35.2 67.2 46.4 53.7 M40.0 209.4 32.7 212.8 26.8 213.3 22.9 211.0 19.9 205.1 18.0 193.7 19.6 171.1 14.5 152.6 14.8 143.1 11.6 137.5 14.1 127.1 M8.4 92.9 15.9 91.5 17.5 97.2 19.1 98.3 29.7 92.1 41.1 91.1 43.6 87.7 46.2 79.5 56.2 72.4 63.4 58.1 67.7 52.4 73.5 51.3 80.5 55.4 M61.0 203.8 59.5 197.7 61.9 190.3 60.3 183.8 60.4 177.2 52.3 183.9 45.4 187.5 43.5 196.1 41.6 198.6 30.7 200.8 27.5 199.8 25.5 197.4 24.8 193.4 28.1 182.7 29.1 169.9 27.8 161.1 24.0 152.6 29.2 139.6 22.9 132.6 23.5 128.3 26.9 121.3 18.1 115.1 17.0 111.5 18.3 110.0 22.7 108.9 33.0 101.3 38.6 101.3 48.4 104.1 53.0 103.3 54.7 98.9 52.8 90.2 55.1 87.9 63.2 84.2 64.7 79.1 68.4 75.0 70.8 64.0 74.3 62.7 84.1 64.8 M186.1 222.6 186.2 215.1 177.7 210.6 173.4 203.3 168.5 208.1 167.6 216.7 164.7 222.2 M107.9 219.6 98.3 218.0 96.9 216.7 98.7 212.7 84.7 207.8 77.4 213.6 77.6 219.9 76.3 221.5 69.4 220.3 64.9 216.6 64.8 211.9 68.6 206.6 69.1 198.0 72.0 192.1 69.2 184.3 73.2 176.8 72.5 167.7 74.2 164.0 78.0 160.2 76.5 154.2 77.5 145.5 71.6 149.0 62.6 160.2 58.3 162.9 52.0 173.3 41.3 176.4 36.9 180.8 35.3 162.6 31.5 152.3 38.1 141.5 39.0 137.7 37.7 134.4 33.0 128.9 36.3 120.2 32.1 111.5 36.7 108.8 51.2 111.4 56.5 109.7 60.4 103.9 61.3 94.7 66.3 91.7 70.1 87.5 76.7 72.5 81.5 72.9 86.5 77.5 92.6 68.6 98.3 76.1 105.0 70.1 109.0 60.4 112.8 57.1 117.5 59.3 125.7 68.1 133.7 62.4 143.4 61.4 M270.7 201.3 271.4 207.2 275.2 213.2 273.9 218.3 M209.2 218.3 205.3 213.7 206.2 207.9 205.0 205.5 198.5 202.2 189.9 201.9 186.3 197.9 184.7 188.2 190.9 180.0 185.8 170.0 177.2 176.6 170.6 178.8 166.8 190.0 155.8 192.3 155.4 196.5 158.5 212.4 158.1 214.2 154.9 216.4 154.4 220.1 M132.4 217.0 125.9 214.9 122.2 206.1 116.1 210.2 113.4 209.9 107.6 192.9 105.5 189.7 102.1 192.0 95.3 200.6 92.0 202.4 87.3 199.7 81.7 191.2 80.7 187.8 81.7 182.6 90.4 171.4 93.9 164.3 93.8 150.6 100.8 134.2 100.9 130.6 84.6 132.8 81.9 131.6 79.3 126.7 77.0 126.9 72.8 133.0 68.2 136.4 66.2 142.6 59.4 145.6 58.5 152.3 51.7 156.3 45.0 167.8 42.6 167.4 40.6 165.1 39.1 155.0 44.2 138.7 42.3 127.6 43.4 122.5 46.7 119.2 56.7 116.5 61.8 112.8 66.3 106.8 69.3 98.5 73.7 91.6 78.1 89.6 86.0 92.4 93.5 87.7 102.7 87.8 108.0 83.0 113.6 71.2 115.5 70.2 118.2 70.9 129.7 79.4 131.6 78.7 135.8 70.8 141.7 67.9 145.8 68.8 152.8 76.4 156.8 76.2 163.1 71.0 159.7 66.2 159.5 59.9 156.3 57.4 147.7 55.8 M278.8 180.4 274.6 187.1 271.7 189.1 268.7 187.5 264.4 181.8 261.0 180.1 256.3 182.0 253.3 186.3 250.2 195.6 249.9 201.7 252.0 204.6 258.8 206.4 260.0 215.8 M218.1 214.1 219.9 208.7 215.2 200.8 206.8 193.0 198.0 190.0 204.1 179.6 198.4 173.5 196.2 159.2 192.6 154.9 187.5 153.6 182.6 148.4 180.5 148.5 179.1 150.7 176.7 163.3 174.4 167.7 170.4 168.0 164.7 163.5 162.3 163.3 160.5 166.9 159.6 179.6 150.0 183.4 144.3 187.9 143.3 192.0 145.9 198.7 146.4 205.2 144.4 213.9 141.6 218.1 137.9 211.2 133.4 207.2 129.3 195.8 119.7 188.3 116.5 179.7 109.7 180.0 103.5 178.7 100.3 180.3 93.1 188.5 91.3 188.6 89.9 187.1 90.6 181.8 96.7 174.8 101.5 165.4 102.0 154.9 103.6 149.7 108.2 143.0 117.9 134.5 118.8 131.9 117.6 129.5 112.0 126.2 103.3 123.3 97.7 123.0 89.0 125.1 84.4 118.9 79.7 117.6 71.8 121.0 56.0 137.6 52.2 138.1 49.8 135.3 49.1 131.5 50.5 127.9 60.9 120.5 71.2 107.2 76.0 102.9 79.0 102.1 86.6 104.2 91.1 103.6 96.3 96.9 105.1 96.0 114.2 86.5 118.7 83.9 121.6 84.3 131.6 91.5 142.1 79.9 145.4 80.9 148.6 85.1 152.1 87.1 167.1 80.6 172.1 72.8 179.7 68.2 180.2 65.8 177.2 62.7 169.5 59.4 165.2 52.1 153.8 50.3 M281.3 76.3 276.9 76.1 274.6 77.8 272.4 95.5 M268.5 104.5 271.2 111.9 269.5 119.5 270.7 126.2 M274.6 175.2 270.8 173.2 266.2 166.6 262.9 164.6 257.2 167.0 252.9 174.0 246.5 173.8 243.6 175.4 241.5 180.8 241.7 190.3 237.6 199.2 237.6 217.9 M227.3 203.4 216.7 185.6 218.5 175.1 217.2 168.5 214.7 166.2 206.6 163.7 203.9 156.4 200.6 152.4 199.0 145.5 190.7 140.9 182.9 133.7 177.3 133.6 173.4 135.6 166.7 147.2 162.3 146.6 156.6 143.1 152.3 144.6 150.6 149.0 148.4 163.2 145.0 172.4 140.0 179.5 133.5 185.2 129.7 186.1 126.7 184.6 119.9 172.6 111.9 172.2 108.8 169.5 109.5 160.2 113.0 150.5 122.9 140.0 125.8 135.1 127.1 127.3 126.5 121.4 122.6 117.6 115.9 118.8 107.5 115.7 94.8 115.6 91.4 113.8 91.7 112.3 113.2 99.5 119.9 93.3 123.4 93.3 133.6 97.6 141.5 93.2 152.1 95.9 161.3 91.6 168.3 90.6 176.1 77.9 180.2 75.3 186.2 73.8 188.1 70.9 187.4 66.3 184.4 60.7 175.0 55.4 M278.8 55.4 273.8 61.3 267.2 58.6 265.1 58.8 262.0 63.9 252.7 71.0 253.2 73.2 259.7 78.5 261.2 83.5 256.3 90.3 256.0 97.6 249.9 108.7 254.1 113.8 254.4 118.2 258.5 123.3 259.1 132.6 262.6 136.5 267.0 145.5 270.8 147.6 277.8 142.3 280.1 142.1 280.9 144.9 279.2 151.8 M278.1 164.6 274.6 164.0 270.2 156.7 266.1 155.6 241.9 165.1 238.1 168.9 234.7 175.3 231.3 189.6 228.2 191.5 225.8 189.2 224.1 185.0 225.7 169.9 224.3 158.7 222.1 153.2 220.2 151.7 212.1 151.2 209.5 147.4 208.1 140.0 205.5 136.6 192.7 130.7 182.4 121.9 177.2 120.0 171.0 122.5 163.1 133.0 161.0 131.6 156.5 122.9 151.2 121.3 148.5 123.1 145.2 130.8 139.5 160.3 137.4 165.3 133.8 169.5 129.4 170.4 122.7 164.6 117.0 162.9 116.3 159.6 117.4 156.1 127.7 145.1 131.3 139.0 134.5 124.1 133.0 117.4 128.0 111.8 122.9 109.5 116.2 110.4 114.5 109.1 114.7 107.6 123.4 103.8 136.8 105.7 145.2 103.8 149.5 104.2 160.5 99.8 168.3 103.4 173.1 101.8 179.0 95.0 183.5 84.7 194.7 79.5 198.3 74.6 196.5 67.7 196.4 60.2 183.2 52.4 M251.5 63.5 244.8 60.8 237.8 61.8 235.4 65.0 234.4 73.0 237.1 79.8 240.0 81.5 247.1 82.7 248.8 84.2 245.2 89.1 245.9 97.1 240.3 109.0 240.1 120.8 242.3 128.6 244.5 130.9 248.3 131.5 248.5 137.9 255.2 142.5 256.5 147.1 252.1 151.8 245.7 153.1 241.1 157.4 236.0 159.1 232.6 156.2 227.8 144.5 216.8 138.9 209.3 128.8 197.3 125.5 191.9 120.1 192.4 109.5 187.5 102.4 186.9 98.0 189.8 92.4 199.5 85.7 205.7 76.9 206.4 71.4 204.1 63.3 205.2 55.4 M246.5 52.0 239.7 54.1 M229.4 53.3 225.4 59.3 224.3 65.4 229.7 94.2 229.4 97.4 226.4 100.5 225.3 105.2 231.6 129.7 231.4 133.4 228.5 135.6 220.8 133.2 212.7 123.8 203.8 118.7 202.0 105.7 196.6 98.8 197.1 96.5 202.9 92.0 212.6 78.1 213.4 73.8 211.0 61.6 212.7 55.4 M217.0 84.0 217.0 84.0"/>
   <rect class="ilus-borde" x="10" y="52" width="270" height="170" rx="14"/>
@@ -171,11 +176,12 @@
   </g>
 </svg>
 <!-- /ilustracion-smartcard -->
+        <p class="esc-rotulo"><strong>Tarjetas SmartCard</strong><span>Identifican a cada conductor.</span></p>
       </div>
       <div class="esc esc-display">
 <!-- ilustracion-display -->
 <svg class="ilus ilus-display" viewBox="0 0 480 150" role="img" aria-labelledby="ilus-display-t">
-  <title id="ilus-display-t">Display alfanumérico dibujado con las curvas de nivel de la ruta H-25; un pulso de cobre baja desde el tacógrafo.</title>
+  <title id="ilus-display-t">Display alfanumérico dibujado con curvas de nivel; un pulso de cobre baja desde el tacógrafo.</title>
   <defs><clipPath id="ilus-display-silueta"><rect x="8" y="56" width="464" height="84" rx="8"/></clipPath></defs>
   <path class="ilus-curvas" clip-path="url(#ilus-display-silueta)" d="M17.4 87.0 20.4 90.8 23.8 91.2 36.2 81.0 40.0 75.7 25.0 74.8 10.6 70.3 M27.4 114.3 32.2 106.8 37.3 92.1 42.2 86.2 46.7 84.8 54.5 87.7 58.8 87.6 60.6 85.6 61.8 79.3 64.3 75.8 80.0 71.9 84.8 67.6 103.1 57.4 105.3 54.7 97.2 54.3 77.1 57.6 62.2 55.3 52.7 60.8 34.5 64.9 27.9 64.1 19.5 58.8 M59.8 137.4 55.3 135.5 54.7 127.0 52.7 125.7 46.0 126.6 27.6 132.5 22.8 132.0 21.0 129.9 21.9 127.8 31.3 122.0 38.5 115.4 42.2 109.6 44.9 100.7 47.2 100.3 53.3 105.4 56.7 106.3 63.2 100.9 75.7 95.1 77.7 90.3 82.9 88.4 97.3 72.2 105.6 64.9 113.9 60.9 123.3 59.8 138.5 54.5 M67.3 116.9 76.8 106.3 87.0 100.6 109.3 71.9 112.1 71.9 115.4 74.8 119.4 75.4 128.5 65.1 133.6 63.4 156.5 67.8 164.9 66.1 M75.1 116.9 78.6 113.2 90.0 108.6 106.9 90.6 113.8 86.2 124.5 82.2 135.0 71.7 140.8 70.9 150.1 73.6 155.3 77.1 159.4 83.2 161.9 84.6 169.0 76.5 184.4 74.7 186.8 72.3 185.4 68.9 168.4 60.5 M114.6 135.7 105.6 138.8 100.2 137.6 92.6 128.4 92.4 121.7 100.3 111.0 114.5 99.5 124.1 95.7 135.8 83.1 140.6 81.3 147.0 82.7 150.4 85.6 156.8 96.5 161.2 99.8 165.5 101.2 168.6 98.4 174.4 85.3 178.1 85.1 182.6 88.1 185.9 88.8 191.2 80.3 198.2 77.5 197.7 73.6 193.3 67.9 175.2 55.3 M220.4 131.5 213.0 137.4 M200.1 137.9 195.0 131.4 192.5 130.0 186.6 133.3 172.9 131.2 158.0 132.5 151.2 135.5 147.8 140.0 M125.3 132.8 132.2 125.4 132.2 122.6 130.3 121.3 117.8 122.1 113.6 127.7 108.4 130.5 102.9 127.8 102.1 124.4 105.2 120.5 111.6 116.4 129.6 109.1 133.2 104.0 134.9 95.3 140.4 88.8 144.6 89.9 152.5 102.8 161.3 107.6 176.1 105.0 181.7 106.1 187.0 105.4 197.6 98.9 197.1 84.7 198.5 83.5 206.5 82.3 207.7 79.5 202.8 71.7 188.7 54.9 M141.7 100.2 141.7 100.2 M245.7 138.7 236.0 131.3 228.0 130.1 221.0 125.4 217.3 126.3 208.0 133.2 205.0 132.0 202.6 128.5 198.6 119.2 198.7 112.9 206.7 102.5 209.1 92.0 217.1 86.1 218.7 82.4 213.6 74.1 195.8 56.7 M303.5 128.9 313.2 118.0 314.0 114.7 300.6 114.4 296.0 109.3 291.0 112.6 285.7 112.1 283.5 113.6 280.1 121.9 282.6 124.2 289.4 124.8 290.9 126.0 292.2 130.0 292.4 141.7 M251.4 134.5 239.7 125.7 229.8 122.6 224.4 116.6 220.8 117.0 212.7 121.9 208.9 121.4 208.3 115.0 213.9 103.5 214.7 97.9 225.4 90.1 227.4 85.0 224.8 78.1 220.9 72.8 200.1 54.5 M313.4 126.3 324.3 117.1 329.5 110.8 332.8 100.9 332.6 92.4 330.3 91.9 327.2 93.5 316.3 105.6 312.4 107.9 308.7 108.5 304.5 105.7 298.5 90.1 295.7 92.1 291.5 99.1 289.2 99.9 284.4 97.7 273.3 88.4 268.3 86.5 267.8 88.1 273.2 99.2 275.0 110.3 273.6 114.5 267.0 120.4 266.2 123.6 268.2 127.3 273.4 132.2 282.8 137.4 M255.4 130.6 234.1 116.2 223.1 104.6 222.6 100.2 232.2 90.7 233.4 87.0 233.1 82.7 226.3 70.7 210.5 54.9 M322.7 137.0 320.5 132.4 320.7 129.8 323.9 124.5 337.4 109.0 339.3 96.6 343.0 94.6 355.0 94.1 361.9 92.1 364.0 88.8 360.3 83.1 353.7 80.0 339.4 77.8 334.0 73.3 329.8 73.5 323.8 78.4 323.1 85.5 318.7 92.9 314.0 98.5 310.8 100.0 308.5 94.1 310.5 84.7 306.9 79.4 302.3 77.6 298.7 78.0 289.6 86.1 287.1 86.5 282.5 84.1 272.7 74.8 267.5 72.6 263.8 67.8 261.7 67.8 257.2 72.6 255.4 78.2 249.5 84.0 251.4 87.7 264.9 98.9 266.5 102.1 266.8 106.8 264.4 111.3 257.2 115.1 253.8 119.1 251.2 119.6 238.8 113.4 230.7 103.0 238.6 89.4 238.5 81.6 233.4 72.8 220.8 58.4 M243.9 96.0 243.9 96.0 M470.5 94.3 461.7 100.3 460.8 104.5 464.0 109.7 473.0 118.6 M329.1 141.7 329.0 132.9 330.3 128.1 336.5 118.8 344.5 111.9 346.4 101.0 357.6 100.9 372.1 96.4 382.0 99.7 387.0 97.5 387.0 94.2 368.4 80.7 363.5 73.8 349.2 71.6 335.5 60.8 331.8 61.5 325.9 68.3 317.6 69.0 314.1 72.7 311.5 72.7 301.8 67.9 297.1 67.3 293.8 68.7 286.9 74.9 284.0 74.0 277.5 67.3 271.7 65.2 M248.6 66.1 246.3 71.1 244.2 72.1 240.0 70.4 235.1 66.0 234.2 63.9 235.1 62.0 243.2 57.9 M439.2 55.3 443.2 60.9 455.9 61.2 462.0 66.1 M466.2 89.1 458.3 94.1 450.7 96.5 447.4 102.3 450.1 107.1 464.0 116.2 468.4 122.9 M336.6 130.6 342.9 121.2 351.5 116.1 354.6 111.3 358.6 108.8 369.7 107.1 388.0 110.4 396.7 110.7 401.1 108.3 404.4 102.0 403.6 98.4 396.8 95.1 392.2 86.0 382.1 83.2 375.1 77.9 372.6 73.0 371.5 65.0 369.6 61.3 364.5 60.9 359.0 63.2 356.2 66.3 352.6 66.1 M327.0 55.3 324.1 59.7 318.0 61.8 308.3 62.3 299.2 60.5 M285.6 62.6 278.9 59.2 M429.5 54.9 433.9 61.1 436.7 68.5 451.2 68.0 462.3 72.0 M472.3 86.6 464.7 84.0 455.5 88.9 448.4 90.3 441.8 96.1 437.0 105.4 437.6 108.4 440.6 111.0 460.5 120.6 464.8 127.2 M347.3 124.6 357.1 122.5 361.4 115.8 366.3 113.6 382.2 117.8 405.3 117.9 410.2 115.7 419.3 107.8 419.9 100.0 414.7 92.8 410.4 90.0 404.6 88.5 394.4 79.3 386.7 78.4 383.2 76.1 380.9 70.1 382.5 62.2 M427.4 113.9 453.4 123.9 464.0 131.9 470.5 134.5 M381.4 140.4 372.6 139.8 368.9 138.1 367.5 133.0 363.7 128.2 364.8 125.2 373.5 124.7 383.4 127.6 393.1 126.1 403.5 126.2 412.2 122.8 427.4 113.9 M422.1 56.2 426.6 62.5 427.1 72.4 429.4 75.8 435.2 77.5 447.2 75.0 451.1 76.5 455.2 81.0 453.8 83.2 446.2 83.9 442.7 85.5 432.8 96.8 429.9 95.5 421.2 86.1 408.2 81.1 399.0 70.0 395.7 68.8 390.7 69.0 M426.3 123.3 450.4 130.1 455.1 132.6 457.7 137.0 M395.7 134.9 409.5 133.7 416.4 128.1 426.3 123.3 M415.3 56.2 419.5 68.4 418.9 74.0 416.6 76.0 412.8 74.5 407.2 63.8 397.5 59.6 M424.9 130.6 440.0 134.2 445.6 137.9 M416.7 141.3 424.9 130.6"/>
   <rect class="ilus-borde" x="8" y="56" width="464" height="84" rx="8"/>
@@ -190,11 +196,12 @@
   </g>
 </svg>
 <!-- /ilustracion-display -->
+        <p class="esc-rotulo"><strong>Display del bus</strong><span>Informa a los pasajeros.</span></p>
       </div>
-      <div class="esc esc-bus">
+      <div class="esc esc-bus resaltado">
 <!-- ilustracion-bus -->
 <svg class="ilus ilus-bus" viewBox="0 0 520 196" role="img" aria-labelledby="ilus-bus-t">
-  <title id="ilus-bus-t">Bus de costado dibujado con las curvas de nivel de la ruta H-25, con el tacógrafo en el tablero.</title>
+  <title id="ilus-bus-t">Bus de costado dibujado con curvas de nivel, con el tacógrafo en el tablero.</title>
   <defs><clipPath id="ilus-bus-silueta"><path d="M28 40H452Q484 40 492 70L500 132Q500 158 476 158H28Q12 158 12 142V56Q12 40 28 40Z"/></clipPath></defs>
   <path class="ilus-curvas" clip-path="url(#ilus-bus-silueta)" d="M16.1 120.1 19.6 109.9 24.2 104.5 18.0 97.4 18.7 94.6 25.8 92.9 42.8 92.2 43.7 90.7 42.9 84.7 53.4 83.6 60.9 75.2 67.1 71.9 80.9 71.0 84.3 72.8 88.7 77.7 90.3 77.2 85.7 70.3 72.7 63.4 69.9 56.8 62.1 63.7 49.3 68.6 45.7 67.1 39.5 57.4 36.7 55.3 34.1 56.8 30.0 56.4 20.2 64.6 14.2 64.2 M360.7 146.7 359.0 140.6 359.6 138.0 368.3 131.9 376.9 129.0 386.2 128.2 394.6 130.8 401.5 135.7 401.8 133.6 399.8 130.0 389.2 121.8 380.8 118.7 375.7 122.0 363.7 124.6 347.9 134.4 345.4 131.3 338.3 115.8 334.0 111.7 334.8 118.9 344.4 136.3 345.4 140.9 343.2 147.6 331.8 159.0 M17.1 158.7 25.9 147.9 29.4 135.0 33.7 127.2 38.1 111.9 43.7 104.7 53.9 100.0 58.5 94.4 65.3 95.5 71.4 87.0 75.3 84.0 79.4 86.3 88.9 97.9 98.0 101.9 99.3 89.7 101.1 85.9 107.1 84.5 115.9 87.0 119.5 78.8 130.4 75.8 133.9 69.6 137.9 66.1 133.4 66.0 129.2 69.9 125.2 70.9 108.4 70.0 98.5 71.2 93.5 67.6 88.0 59.2 87.4 55.9 89.5 51.8 88.4 46.0 89.7 42.2 88.1 39.7 85.0 40.2 78.1 46.9 74.7 48.2 67.7 46.0 62.5 47.7 59.1 44.2 51.1 41.8 M363.3 153.6 372.8 138.6 376.9 135.2 394.4 140.6 397.7 144.0 403.1 153.6 M456.0 156.3 455.9 146.7 448.0 140.1 446.0 136.9 447.6 125.3 440.4 126.4 435.3 125.4 428.7 117.7 410.8 109.5 403.3 108.0 391.6 108.2 387.5 105.0 383.5 98.0 380.7 95.7 374.5 96.9 354.6 112.7 351.3 114.0 349.6 113.2 335.9 89.5 330.2 84.9 323.5 83.7 319.1 81.2 315.1 76.4 313.3 71.7 310.3 53.5 316.3 48.2 332.4 38.8 M305.4 41.1 296.2 52.3 293.4 59.0 296.0 64.4 297.1 74.7 301.4 84.4 311.1 98.6 320.5 106.0 325.2 117.9 325.0 126.2 319.3 136.2 312.5 140.8 303.6 141.6 300.9 143.1 302.7 146.1 309.6 149.8 315.4 155.6 M46.0 157.9 40.0 150.8 38.3 146.4 39.8 143.7 39.5 138.7 42.2 132.8 45.3 116.2 49.6 110.4 62.6 109.2 72.0 99.8 75.0 98.3 77.9 98.7 86.5 109.0 92.8 113.4 87.5 124.2 85.9 130.1 86.4 133.6 95.2 132.8 102.2 135.5 111.2 132.2 111.2 108.8 113.8 102.9 117.3 103.1 126.8 111.1 133.7 113.5 135.7 102.0 134.2 93.7 138.5 90.5 141.0 86.7 146.1 86.6 158.1 94.8 160.0 92.0 168.0 90.0 172.2 86.2 173.5 80.9 172.6 76.3 166.7 76.4 160.9 74.3 154.9 69.7 153.6 66.0 155.8 63.3 160.4 61.0 165.4 59.8 168.6 60.7 171.5 59.3 178.6 50.6 179.5 46.2 176.8 46.0 170.2 50.0 166.6 50.7 158.7 46.3 152.4 45.6 148.2 47.0 143.6 50.8 133.3 45.0 132.0 47.2 132.7 52.3 129.2 54.3 120.8 63.7 115.3 65.0 99.1 61.4 99.7 51.6 104.9 43.8 102.5 39.2 M143.6 95.8 143.6 95.8 M378.7 144.7 394.1 150.5 M481.4 157.9 483.9 148.9 488.5 140.6 478.2 143.5 474.4 141.3 470.0 128.1 467.1 123.5 466.4 113.0 459.4 113.5 454.1 110.7 447.5 114.1 435.0 110.1 429.4 104.1 421.1 103.6 408.1 97.0 398.3 100.5 392.6 100.3 388.1 93.5 386.4 79.2 385.0 76.7 379.3 78.9 365.8 90.9 362.3 92.6 355.7 93.0 349.8 89.1 335.3 67.7 325.3 60.1 324.9 57.1 328.6 50.3 M295.2 40.3 291.0 48.4 287.1 52.4 284.0 52.1 278.1 47.2 275.9 47.2 268.9 58.1 268.1 62.9 269.2 63.8 274.8 61.2 278.4 61.2 285.6 65.8 291.7 81.7 314.7 117.1 317.1 123.3 317.1 127.5 311.5 133.9 307.3 133.8 297.4 126.2 289.8 116.9 281.6 113.4 277.2 109.4 273.6 108.1 266.8 108.9 264.0 112.0 256.4 115.6 255.0 118.3 257.4 121.4 270.3 120.0 281.6 123.8 285.5 129.8 282.8 137.9 284.4 143.0 286.9 145.7 291.4 147.5 295.3 155.7 304.2 158.2 M56.5 156.7 49.3 150.7 46.8 143.4 48.0 125.6 49.6 119.4 51.8 116.5 62.6 117.8 74.4 110.9 78.5 111.1 79.7 116.8 78.7 126.7 71.4 138.6 76.5 145.5 M85.8 149.0 88.2 146.4 91.6 145.5 100.2 149.6 106.7 144.4 113.2 142.9 115.8 144.0 121.0 150.3 127.2 152.4 128.3 151.1 128.1 147.7 125.5 143.3 124.2 136.8 120.1 129.6 122.0 122.9 125.5 122.8 129.7 126.8 131.6 133.0 131.5 145.0 132.9 146.8 136.7 147.1 140.2 145.7 144.6 140.7 149.6 125.6 153.1 119.3 156.0 117.6 167.2 117.3 175.9 111.4 182.2 102.7 184.0 89.9 190.5 84.2 190.5 76.6 201.1 52.9 201.0 46.3 196.2 43.4 192.4 43.4 M258.5 149.0 258.5 149.0 M381.6 158.2 381.6 158.2 M491.7 125.1 489.7 119.3 491.0 113.0 480.7 101.7 476.5 93.5 457.8 95.0 450.0 100.3 442.0 102.4 438.9 101.4 433.7 96.3 423.5 96.3 417.8 91.5 411.3 88.2 406.0 87.3 400.4 89.1 397.7 88.7 395.1 84.7 393.9 78.5 395.6 72.5 400.7 67.5 399.0 58.3 394.0 58.9 385.0 62.7 364.4 79.1 361.1 80.4 357.2 79.4 353.6 75.9 349.3 67.6 342.6 62.0 341.0 59.5 341.4 56.6 350.3 49.8 374.8 38.8 M254.7 46.1 249.6 53.7 244.9 66.1 241.7 66.8 235.2 65.7 233.5 67.1 233.6 73.6 238.6 79.5 239.7 83.3 238.9 90.2 236.7 95.2 234.2 97.2 231.9 97.0 228.9 89.8 225.4 88.6 217.0 93.3 209.2 101.0 209.1 108.6 213.1 115.6 213.3 124.0 219.7 126.4 221.2 133.2 221.2 143.0 216.5 155.9 M60.7 152.5 53.4 146.0 52.4 138.4 54.0 129.2 57.3 126.4 60.8 127.3 62.8 129.5 61.4 138.2 M93.8 157.9 98.5 158.4 109.6 153.6 111.5 155.2 113.1 159.8 M146.2 157.5 151.1 155.3 155.9 147.3 157.4 141.4 155.4 134.9 156.8 130.9 160.1 129.3 168.6 128.8 175.7 122.8 183.8 119.4 186.1 113.2 191.5 105.6 193.7 99.3 201.5 87.9 203.4 83.0 204.8 70.8 213.6 52.5 216.1 44.8 214.9 41.5 210.2 40.6 206.9 38.0 M192.4 113.9 192.4 113.9 M265.3 157.9 265.3 157.9 M486.2 93.1 483.9 79.3 481.7 76.3 469.9 84.7 462.3 85.0 454.6 82.9 444.2 89.7 439.6 91.2 427.2 89.6 419.5 84.1 406.7 78.8 405.5 77.6 406.1 75.9 421.8 68.9 426.3 64.5 427.2 60.8 423.9 57.2 416.1 53.0 414.0 46.4 412.3 45.0 397.1 44.2 386.1 50.3 378.3 52.2 379.5 48.6 386.3 41.7 389.9 40.1 396.3 39.9 M227.1 48.8 222.6 44.9 M442.2 70.7 442.2 70.7 M187.6 132.8 187.6 132.8 M497.8 75.4 498.1 61.9 496.7 55.9 485.5 53.2 475.7 56.6 468.3 62.1 463.9 59.6 450.4 60.5 432.9 47.5 433.0 44.8 437.7 39.5"/>
   <path class="ilus-borde" d="M28 40H452Q484 40 492 70L500 132Q500 158 476 158H28Q12 158 12 142V56Q12 40 28 40Z"/>
@@ -213,32 +220,36 @@
   </section>
   </div>
 
-  <section id="empresa" class="empresa-casona" aria-labelledby="t-empresa">
-    <div class="empresa-escena">
+  <section id="empresa" class="empresa-casona" aria-labelledby="t-empresa" data-etapas="">   <!-- una parada; el gesto recorre la vuelta de la casona (etapas.js, 17-dic) -->
+    <div class="empresa-escena" data-fijo>
     <div class="casona-fondo" aria-hidden="true"><andes-casona rango="0.335,0.665" escala="0.8"></andes-casona></div>
     <div class="empresa-capas">
       <div class="empresa-texto">
         <p class="sello">Empresa</p><h2 id="t-empresa">Más de 30 años <em>de electrónica chilena.</em></h2>
+        <!-- párrafo entre el título y la línea de tiempo (Benjamin, 18-dic); datos de la antigua entrada «1991» y de «Hoy» -->
+        <p class="empresa-intro">Desde el 1 de diciembre de 1991 diseñamos circuitos, fabricamos equipos electrónicos y los instalamos y mantenemos en terreno. Estas son las certificaciones y la normativa que respaldan ese trabajo.</p>
         <div class="empresa-resena">
+          <!-- línea de tiempo de certificaciones y normativa (Benjamin, 2026-12-17: «cambia las fechas para que sean
+               relacionadas a las certificaciones»; antes 1991, 2004, 2009, 2012 y Hoy). Datos de empresa.html, sacel.html e iso.html -->
           <details name="trayectoria-andes" open>
-            <summary><b>1991</b> Andes nace en Santiago</summary>
-            <p>El 1 de diciembre, Enrique Morchio y Cía. Ltda. inicia sus actividades. El equipo diseña circuitos, fabrica equipos electrónicos y se encarga de instalarlos y mantenerlos.</p>
+            <summary><b>2004</b> Primera certificación ISO 9001</summary>
+            <p>Bureau Veritas certifica por primera vez el sistema de gestión de calidad de Andes. Ese año, también, el Decreto 80 del Ministerio de Transportes.</p>
           </details>
           <details name="trayectoria-andes">
-            <summary><b>2004</b> Primera certificación ISO 9001</summary>
-            <p>Andes obtiene por primera vez la certificación de su sistema de gestión de calidad. Hoy sus registros permiten seguir la trayectoria de cada equipo.</p>
+            <summary><b>2005</b> Resolución Exenta N.º 1081</summary>
+            <p>De la Dirección del Trabajo. SACEL cumple esta resolución.</p>
+          </details>
+          <details name="trayectoria-andes">
+            <summary><b>2006</b> Resolución N.º 100</summary>
+            <p>Del Ministerio de Transportes. SACEL cumple también esta resolución.</p>
           </details>
           <details name="trayectoria-andes">
             <summary><b>2009</b> La Dirección del Trabajo certifica SACEL</summary>
-            <p>El 2 de febrero, la Dirección del Trabajo certifica SACEL mediante la Resolución N.º 139. El sistema registra las actividades del conductor y sus tiempos de conducción y descanso.</p>
+            <p>El 2 de febrero, mediante la Resolución N.º 139. El sistema registra las actividades del conductor y sus tiempos de conducción y descanso.</p>
           </details>
           <details name="trayectoria-andes">
-            <summary><b>2012</b> Turbus se suma como cliente de SACEL</summary>
-            <p>Desde diciembre de 2012, Turbus figura como cliente de referencia del sistema. <a href="sacel.html">Conocer SACEL</a></p>
-          </details>
-          <details name="trayectoria-andes">
-            <summary><b>Hoy</b> Del circuito a la puesta en marcha</summary>
-            <p>Diseñamos y armamos circuitos, desarrollamos sistemas de control e instalamos los equipos en terreno. También damos soporte a quienes los operan.</p>
+            <summary><b>Hoy</b> ISO 9001:2015 vigente</summary>
+            <p>Bureau Veritas Certification Chile certifica nuestro sistema de gestión de la calidad según ISO 9001:2015 y NCh-ISO 9001:2015. <a href="iso.html">Ver el certificado</a></p>
           </details>
           <div class="acciones"><a class="enlace" href="empresa.html">Conocer la empresa</a></div>
         </div>
@@ -263,7 +274,7 @@
 
   <!-- Bloque de clientes: único y fácil de retirar. Los logos se usan sin autorización confirmada
        (Turbus es el único confirmado); ver risk-002 del vault, Andes/webpage. -->
-  <div class="banda">
+  <div class="banda" data-etapas="">   <!-- clientes y contacto también avanzan de a una vista con cualquier gesto (Benjamin, 17-dic) -->
     <section class="seccion" aria-labelledby="t-clientes">
       <div class="cabeza"><div><p class="sello">Clientes</p><h2 id="t-clientes">Algunos de <em>nuestros clientes.</em></h2></div></div>
       <!-- clientes.js arma con esta lista una grilla de fichas de paletas (logo, nombre y rubro) que cambian de a una; sin JS queda la
@@ -287,7 +298,7 @@
     </section>
   </div>
 
-  <section class="seccion llamada" aria-labelledby="t-contacto">
+  <section class="seccion llamada" aria-labelledby="t-contacto" data-etapas="">
     <div><p class="sello">Contacto</p><h2 id="t-contacto">Conversemos sobre <em>su flota.</em></h2></div>
     <div>
       <dl class="datos">
@@ -307,20 +318,21 @@
     <li><a href="productos.html">Productos y servicios</a></li><li><a href="sacel.html">SACEL</a></li>
     <li><a href="empresa.html">Empresa</a></li><li><a href="contacto.html">Contacto</a></li><li><a href="iso.html">Certificado ISO</a></li><li><a href="privacidad.html">Privacidad</a></li>
   </ul></nav>
-  <p class="atribucion">Sitio diseñado por BM-G y desarrollado por BM-G y Claude · Mapa y relieve: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), Terrain Tiles (Mapzen, AWS) · Especies: registros de <a href="https://www.inaturalist.org">iNaturalist</a> (de sus autores, CC BY-NC y CC BY) y <a href="https://www.gbif.org">GBIF</a> (eBird y colecciones, CC BY) · estado de conservación: MMA (RCE) y UICN</p>
+  <p class="atribucion"><span class="credito">Sitio diseñado por BM-G y desarrollado por BM-G y Claude</span> · Mapa y relieve: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> (ODbL), Terrain Tiles (Mapzen, AWS) · Especies: registros de <a href="https://www.inaturalist.org">iNaturalist</a> (de sus autores, CC BY-NC y CC BY) y <a href="https://www.gbif.org">GBIF</a> (eBird y colecciones, CC BY) · estado de conservación: MMA (RCE) y UICN</p>
 </footer>
 <!-- /pie -->
 
-<script src="sitio.js?v=20261124a"></script>
-<script src="avance.js?v=20261124a"></script>
-<script src="datos/h25.js?v=20261124a"></script>
-<script src="flota-sim.js?v=20261124a"></script>
-<script src="flota-mapa.js?v=20261124a"></script>
-<script src="datos/especies-h25.js?v=20261124a"></script>
-<script src="flota-3d.js?v=cuaderno3"></script>
-<script src="clientes.js?v=20261124a"></script>
-<script src="productos-relato.js?v=20261124a"></script>
-<script src="casona.js?v=20261125b"></script>
-<script src="etapas.js?v=20261124a"></script>
+<script src="sitio.js?v=20261222a"></script>
+<script src="avance.js?v=20261222a"></script>
+<script src="datos/h25.js?v=20261222a"></script>
+<script src="flota-sim.js?v=20261222a"></script>
+<script src="flota-mapa.js?v=20261222a"></script>
+<script src="datos/especies-h25.js?v=20261222a"></script>
+<script src="flota-3d.js?v=20261222a"></script>
+<script src="clientes.js?v=20261222a"></script>
+<script src="taco-inicio.js?v=20261222a"></script>
+<script src="productos-relato.js?v=20261222a"></script>
+<script src="casona.js?v=20261222a"></script>
+<script src="etapas.js?v=20261222a"></script>
 </body>
 </html>

@@ -1,10 +1,14 @@
 /* Etapas por gesto (Benjamin, 2026-11-02; reemplaza a seguir.js y sus botones Seguir y Saltar).
    Las secciones que avanzan con el scroll (un contenedor alto con un hijo fijo) dicen sus etapas en data-etapas
    (avances de 0 a 1). Dentro de una de ellas:
-   - un paso discreto (una muesca de la rueda del mouse, flecha, AvPág/RePág o espacio) lleva, con animación (850 ms
-     con la rueda; 1,8 s con el teclado), a la
-     etapa siguiente o a la anterior; pasada la última, a donde termina la sección; antes de la primera, a su comienzo;
-   - un gesto continuo (trackpad, dedo, barra de desplazamiento) recorre libremente: no se toca.
+   - cualquier gesto de desplazamiento vale lo mismo que Av Pág (o RePág hacia arriba) (Benjamin, 2026-12-17: «desde la
+     siguiente vista de página, cualquier forma de interactuar con un scroll sea lo mismo que apretar el botón Av Pág»):
+     una muesca o una ráfaga de muescas de la rueda, un deslizamiento del trackpad con su inercia, una flecha, AvPág/RePág
+     o el espacio llevan, con la misma animación de 1,8 s, a la etapa siguiente o a la anterior; pasada la última, a donde
+     termina la sección; antes de la primera, a su comienzo. Un gesto es una sola parada: lo que sigue del mismo gesto
+     (eventos separados por menos de 180 ms) y lo que llega durante la animación se descarta. Antes, el trackpad recorría
+     libre y la rueda iba en 850 ms;
+   - fuera de las secciones con etapas, el desplazamiento es el normal. La barra de desplazamiento y el dedo no se tocan.
    No se «aprende» un modo con el primer gesto (Benjamin lo descartó): cada evento se juzga solo.
    En inicio, la portada cordillera cuenta como la etapa 0 del mapa: una muesca desde arriba baja al mapa.
    Con movimiento reducido no hace nada: queda el scroll nativo y las secciones no quedan fijas. */
@@ -41,42 +45,40 @@
     return null;
   }
 
-  // animación propia: duración fija, independiente de la distancia; un gesto del usuario la corta.
-  // Con el teclado (flechas, AvPág/RePág, espacio) es más lenta, para que el movimiento se lea como parte de la
-  // explicación (Benjamin, 2026-11-02: «darle mayor importancia al movimiento como recurso educativo»).
-  var DUR_RUEDA = 850, DUR_TECLADO = 1800;
-  var anim = null, ultimoFin = 0;
+  // animación propia: duración fija, independiente de la distancia; un clic o un toque la corta. La misma duración para
+  // todo gesto, la del teclado, para que el movimiento se lea como parte de la explicación (Benjamin, 2026-11-02: «darle
+  // mayor importancia al movimiento como recurso educativo»)
+  var DUR_TECLADO = 1800;
+  var anim = null;
   function ir(y, dur) {
     var y0 = scrollY, t0 = performance.now();
-    dur = dur || DUR_RUEDA;
+    dur = dur || DUR_TECLADO;
     if (anim) cancelAnimationFrame(anim.raf);
-    anim = { raf: 0, rueda: dur === DUR_RUEDA };
+    anim = { raf: 0 };
     (function cuadro(t) {
       var u = Math.min(1, (t - t0) / dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       scrollTo(0, y0 + (y - y0) * e);
-      if (u < 1) anim.raf = requestAnimationFrame(cuadro); else { if (anim.rueda) ultimoFin = performance.now(); anim = null; }   // la pausa anti-ráfaga sólo tras la rueda
+      if (u < 1) anim.raf = requestAnimationFrame(cuadro); else anim = null;
     })(t0);
   }
   function cortar() { if (anim) { cancelAnimationFrame(anim.raf); anim = null; } }
+  window.EtapasIr = ir;                           // el botón «siguiente vista» (sitio.js) usa la misma animación
 
-  // una muesca de rueda: deltaMode en líneas o páginas, o un salto grande y entero en px (Chrome y Firefox dan 100–120
-  // por muesca). El trackpad entrega una lluvia de deltas chicos y fraccionarios, y ésos no se tocan.
-  var ultimaRueda = 0;
-  function esMuesca(e) {
-    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return false;   // zoom con pellizco o gesto lateral
-    if (e.deltaMode !== 0) return true;
-    var d = Math.abs(e.deltaY);
-    return d >= 50 && d === Math.round(d);
-  }
+  // la rueda y el trackpad: un gesto, una parada (como Av Pág). Un gesto es una serie de eventos separados por menos de
+  // GESTO ms (las muescas seguidas de la rueda o la inercia del trackpad); si empezó dentro de una sección con etapas, el
+  // resto del gesto se descarta aunque la animación ya haya terminado, para que la inercia no arrastre la página
+  var GESTO = 180, ultimaRueda = 0, atrapado = false;
   addEventListener("wheel", function (e) {
-    var ahora = performance.now(), seguido = ahora - ultimaRueda < 60; ultimaRueda = ahora;
-    if (!esMuesca(e)) { cortar(); return; }
-    var dir = e.deltaY > 0 ? 1 : -1;
-    if (anim || ahora - ultimoFin < 120) { if (destino(dir) !== null || anim) e.preventDefault(); return; }   // una muesca, una etapa
-    if (seguido) return;                          // ráfaga muy rápida de deltas grandes: un trackpad con inercia, libre
+    if (e.defaultPrevented || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;   // zoom con pellizco o gesto lateral
+    var ahora = performance.now(), nuevo = ahora - ultimaRueda > GESTO; ultimaRueda = ahora;
+    if (!nuevo && atrapado) { e.preventDefault(); return; }
+    if (anim) { e.preventDefault(); atrapado = true; return; }
+    var dir = e.deltaY > 0 ? 1 : e.deltaY < 0 ? -1 : 0;
+    if (!dir) return;
     var y = destino(dir);
-    if (y === null) return;
-    e.preventDefault(); ir(y, DUR_RUEDA);
+    atrapado = y !== null;
+    if (!atrapado) return;
+    e.preventDefault(); ir(y, DUR_TECLADO);
   }, { passive: false });
 
   addEventListener("keydown", function (e) {

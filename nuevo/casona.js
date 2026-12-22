@@ -3,22 +3,22 @@
    si no hay WebGL) y la cámara da la vuelta según el scroll. Atributos: theme ("night" para la de noche; el sitio lo pone
    según su tema, abajo), scroll-target, progress (0–1, fijo), strength (0–2) y, agregados aquí, rango ("a,b": el scroll
    recorre sólo esa parte de la vuelta) y escala. Con movimiento reducido queda en la vista del medio. Las ilustraciones
-   fijas de respaldo están en img/casona.svg y img/casona-noche.svg. */
+   fijas de respaldo están en img/casona.webp y img/casona-noche.webp. */
 /* Andes Casona — standalone component, no external dependencies. */
 (()=>{
 /* Casona Andes. Geometry reconstructed from the supplied facade photographs and
  * oblique aerial references. The front garden is intentionally kept open.
  * World axes: X horizontal, Y vertical, +Z toward the garden. Units are relative.
- * Side and rear dimensions are approximate; the camera stays near the facade. */
+ * Side and rear dimensions are approximate. The study viewer can orbit the model. */
 const PALETTE = {
-  paper: '#eef1ec', wall: '#eef0eb', side: '#d1dbd5', top: '#f6f7f2', underside: '#c5d1cc',
+  stairGlass: '#b3c6c9', paper: '#eef1ec', wall: '#eef0eb', side: '#d1dbd5', top: '#f6f7f2', underside: '#c5d1cc',
   navy: '#18354f', fine: '#697c88', copper: '#9a663f', metal: '#466779',
   glass: '#dce6e5', glassAlt: '#e5ece8', green: '#7e9180', ground: '#e7ece4',
   paving: '#e1e5de', dark: '#c6d0cd', light: '#f1f3ee',
   roof: '#e3e8df', stone: '#ebece4', stoneShade: '#d5dbd2',
   hardware: '#4d6267', bloom: '#b18570', glassBlue: '#d7e3e6', glassMint: '#dfe8de',
-  entryGlass: '#d1dbd5', windowBlue: '#d7e3e6', windowMint: '#dfe8de',
-  water: '#dce6e5', vent: '#dce6e5', gate: '#dce6e5', bulb: '#f1f3ee'
+  entryGlass: '#d1dbd5', windowBlue: '#d7e3e6',
+  water: '#dce6e5', vent: '#929fa6', gate: '#dce6e5', bulb: '#f1f3ee'
 };
 const NIGHT_PALETTE = {
   paper:'#0a1321',wall:'#24364b',side:'#14263a',top:'#3b5165',underside:'#142338',
@@ -27,7 +27,7 @@ const NIGHT_PALETTE = {
   paving:'#213139',dark:'#16263a',light:'#3a5062',roof:'#23394b',
   stone:'#72828b',stoneShade:'#405566',hardware:'#718794',bloom:'#bb927b',
   glassBlue:'#284555',glassMint:'#28483f',entryGlass:'#9d7c50',
-  windowBlue:'#8d7756',windowMint:'#a28a5f',water:'#355967',vent:'#31495b',
+  windowBlue:'#8d7756',water:'#355967',vent:'#31495b',
   gate:'#122538',bulb:'#fff0c9'
 };
 const NIGHT_LIGHT_GAIN=.62;
@@ -35,10 +35,11 @@ const rgb = hex => {
   const n = parseInt(hex.replace('#', ''), 16);
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
 };
-function makeScene(theme='day',{flatLighting=false}={}) {
+function makeScene(theme='day',{flatLighting=false,detail=''}={}) {
+  const cutaway=detail==='corte';
   const night=theme==='night',palette=night?NIGHT_PALETTE:PALETTE;
   const faces = [], lines = [], animated = [], lights=[],glows=[];
-  const emissive=new Set(['glass','glassAlt','entryGlass','windowBlue','windowMint','bulb']);
+  const emissive=new Set(['glass','glassAlt','entryGlass','windowBlue','bulb']);
   const lightsForward=.8;
   const color = key => {
     const hex=palette[key]||key;
@@ -316,87 +317,262 @@ function makeScene(theme='day',{flatLighting=false}={}) {
     for(let x=x0+.65;x<x1;x+=.72)line([x,y-.108,z0+.1],[x,y-.108,z1-.1],'fine',.4,.48);
     line([x0+.1,y-.107,z0+(z1-z0)*.6],[x1-.1,y-.107,z0+(z1-z0)*.6],'fine',.4,.45);
   }
+
+  // El sentido de subida y el descanso no se ven en las fotos. Esta
+  // interpretación se construye sólo al pedir el corte en el visor de estudio.
+  function stairSection(left,right,accessZ,plan) {
+    const mid=(left+right)/2,depth=.247,turn=accessZ;
+    const bottom=.16,step=(3.16-bottom)/18,depthEnd=turn-9*depth;
+    const rear=depthEnd-.65;
+    const wall=(x,z)=>[[x,bottom,z],[x,5.86,z]];
+    const [bl,tl]=wall(left,rear),[br,tr]=wall(right,rear);
+    face([bl,tl,tr,br],'side');
+    for(const [x,b,t] of [[left,bl,tl],[right,br,tr]]){
+      const [low,high]=wall(x,accessZ);
+      face([b,t,high,low],'underside');
+    }
+    box(left,bottom-.1,rear,right,bottom,accessZ,'paving','fine',.48);
+    extrude(plan,.06,bottom,'paving','fine',.5);
+    box(left,3,rear,right,3.16,depthEnd,'wall','navy',.7);
+    box(left,5.83,rear,right,5.9,accessZ,'underside','fine',.55);
+    const landing=bottom+9*step;
+    extrude(plan,landing-.13,landing,'stone','navy',.84);
+    for(const direction of [1,-1]){
+      const x0=direction===1?left:mid+.045, x1=direction===1?mid-.045:right;
+      const railX=direction===1?x1-.035:x0+.035;
+      for(let i=0;i<9;i++){
+        const z=turn-depth*(i+1),y=landing-direction*(i+1)*step;
+        box(x0,y-step-.05,z,x1,y,z+depth,'stone','fine',.58);
+        line([x0,y,z+depth],[x1,y,z+depth],'copper',1);
+        if(i%2===0)tube([railX,y,z+.12],[railX,y+.85,z+.12],.014,.014,'metal',6);
+      }
+      const y=landing+.85-direction*step;
+      tube([railX,y,turn-.127],[railX,y-direction*8*step,depthEnd+.12],.028,.028,'copper');
+    }
+  }
+
+  // Desde el acceso (−X) hacia el jardín (+Z): tramo lateral, cuarto
+  // de circunferencia y tramo frontal. La planta es continua y tangente.
+  // El radio y las longitudes son estimaciones, no medidas de obra.
+  function stairBay(left,right,accessZ,front,radius,glassEnd) {
+    const sill=1.35,head=5.68,rows=4;
+    const cx=left+radius,cz=front-radius;
+    const side=cz-accessZ,bend=radius*Math.PI/2,end=side+bend;
+    const angle=s=>Math.max(0,Math.min(Math.PI/2,(s-side)/radius));
+    // Distancia a lo largo del vidrio. El mismo perfil rige la base,
+    // las filas de cristales, sus marcos y el remate de cubierta.
+    function at(s,y,d=0){
+      if(s<=side)return [left-d,y,accessZ+s];
+      if(s>=end)return [cx+s-end,y,front+d];
+      const a=angle(s);
+      return [cx-(radius+d)*Math.cos(a),y,cz+(radius+d)*Math.sin(a)];
+    }
+    const joints=[0,side,side+bend/4,side+bend/2,side+bend*.75,end,end+glassEnd-cx];
+    const distances=[0];
+    for(let i=1;i<joints.length;i++){
+      const count=i>=2&&i<=5?5:1;
+      for(let k=1;k<=count;k++)distances.push(joints[i-1]+(joints[i]-joints[i-1])*k/count);
+    }
+    const curve=(y,d)=>distances.map(s=>at(s,y,d));
+    const plan=curve(0,.035).map(([x,,z])=>[x,z]);
+    plan.push([right,front+.035],[right,accessZ]);
+    box(left-.28,.12,accessZ-.18,left+.03,6.035,accessZ,'wall','fine',.65);
+    // El vidrio ocupa sólo la esquina. El muro continúa hasta la ventana baja.
+    if(!cutaway)box(glassEnd,sill,accessZ,right,head,front+.035,'wall','fine',.45);
+    extrude(plan,head,6.035,'wall','navy',.8);
+    extrude(plan,6.035,6.16,'light','fine',.64);
+    if(cutaway){
+      stairSection(left,right,accessZ,plan);
+      return;
+    }
+    extrude(plan,.12,sill-.075,'wall','navy',.78);
+    extrude(plan,sill-.075,sill,'light','fine',.64);
+    // Vidrio esmerilado, con un reflejo suave que cambia en la esquina.
+    for(let i=1;i<distances.length;i++){
+      const a=distances[i-1],b=distances[i],u=angle((a+b)/2);
+      const shade=.78+.19*Math.sin(u)+.14*Math.exp(-(((u-.83)*3.6)**2));
+      for(let j=0;j<rows;j++){
+        const h=(head-sill)/rows,y=sill+j*h;
+        face([at(a,y),at(b,y),at(b,y+h),at(a,y+h)],tint(night?'windowBlue':'stairGlass',shade+(j%2)*.02));
+      }
+    }
+    for(let row=0;row<=rows;row++){
+      const y=sill+(head-sill)*row/rows;
+      for(let i=1;i<distances.length;i++){
+        const a=distances[i-1],b=distances[i];
+        face([at(a,y-.023,.026),at(b,y-.023,.026),at(b,y+.023,.026),at(a,y+.023,.026)],'light');
+        face([at(a,y-.023),at(b,y-.023),at(b,y-.023,.026),at(a,y-.023,.026)],'side');
+      }
+      path(curve(y-.023,.027),'metal',.83,.9);
+    }
+    for(const s of joints){
+      const a=s-.018,b=s+.018;
+      face([at(a,sill,.03),at(b,sill,.03),at(b,head,.03),at(a,head,.03)],'light');
+      line(at(a,sill,.031),at(a,head,.031),'metal',.85,.9);
+    }
+  }
+
+  // Retorno posterior y cubierta secundaria. La huella se estima a partir
+  // de las vistas oblicuas. Sólo se detallan los paños visibles desde fuera.
+  function rearWing(left,right,joinZ) {
+    const n=12;
+    const plan=Array.from({length:n+1},(_,i)=>{
+      const t=i/n;
+      return [left+t*(right-left),joinZ-1.16-1.02*4*t*(1-t)];
+    });
+    const footprint=[[left,joinZ],...plan,[right,joinZ]];
+    extrude(footprint,.12,5.75,'wall','navy',.9);
+    extrude(footprint,5.75,5.91,'roof','fine',.8);
+    for(let i=0;i<n;i++){
+      const [x,z]=plan[i],[x1,z1]=plan[i+1];
+      const p=(u,y)=>[x+u*(x1-x),y,z+u*(z1-z)-.015];
+      if(i%2===0)line([x,5.92,joinZ],p(0,5.92),'fine',.56,.72);
+      const a=i%4===0?.24:0,b=i%4===3?.76:1;
+      face([p(a,3.75),p(b,3.75),p(b,5.29),p(a,5.29)],i%2?'glassAlt':'glass',true,'metal',.81);
+      line(p(a,4.98),p(b,4.98),'fine',.7);
+      line(p(0,3.17),p(1,3.17),'fine',.74);
+    }
+  }
+
+  // Ventanas estrechas del costado del acceso, por encima de su losa baja.
+  function sideWindow(x,z,y,w,h,direction) {
+    const p=(u,v)=>[x+direction*.016,y+v*h,z+u*w];
+    face([p(0,0),p(1,0),p(1,1),p(0,1)],'entryGlass',true,'metal',.91);
+    line(p(.48,0),p(.48,1),'fine',.7);
+    box(x-.065,y-.045,z-.04,x+.065,y,z+w+.04,'light','fine',.5);
+  }
+
   // A soft island of front garden, with enough depth for the fountain and lamps.
   const garden=Array.from({length:48},(_,i)=>{
     const a=i/48*Math.PI*2;
-    return [Math.cos(a)*8.85,-.055,1.35+Math.sin(a)*4.95+Math.max(0,Math.sin(a))**2*lightsForward*1.25];
+    return [-1.55+Math.cos(a)*10.91,-.055,1.35+Math.sin(a)*4.95+Math.max(0,Math.sin(a))**2*lightsForward*1.25];
   });
-  face(garden,'ground');
+  // La malla radial evita que un único vértice de la elipse extienda
+  // su iluminación a través del césped en la escena nocturna.
+  function yard(points,center,fill){
+    if(!night){face(points,fill);return;}
+    for(let i=0;i<points.length;i++)face([center,points[i],points[(i+1)%points.length]],fill);
+  }
+  yard(garden,[-.85,-.055,1.35],'ground');
   const ellipse=Array.from({length:32},(_,i)=>{
     const a=i/32*Math.PI*2; return [Math.cos(a)*6.8,-.045,-.2+Math.sin(a)*2.25];
   });
-  face(ellipse,'paving');
-  // Keep the right jamb fixed; double the doorway toward the left and leave
-  // another half of the previous door width between its edge and the wall end.
-  const previousDoorWidth=1.18,doorWidth=previousDoorWidth*2,doorRight=-5.02;
-  const doorLeft=doorRight-doorWidth,entryLeft=doorLeft-previousDoorWidth/2;
-  // The approach opens gently onto the widened entrance threshold.
-  face([[-7.05,-.025,5.6],[-5.65,-.025,5.6],[doorRight+.09,-.025,-.2],[doorLeft-.21,-.025,-.2]],'light');
-  path([[-7.05,-.016,5.6],[-7.28,-.016,2.0],[doorLeft-.21,-.016,-.2]],'fine',.58,.52);
-  path([[-5.65,-.016,5.6],[-5.32,-.016,2.0],[doorRight+.09,-.016,-.2]],'fine',.58,.52);
-  line([-6.85,-.014,3.5],[-5.54,-.014,3.5],'fine',.4,.36);
+  yard(ellipse,[0,-.045,-.2],'paving');
+  // El pórtico se desplaza con la caja de escalera. Se conserva el ancho
+  // de la puerta y su retranqueo respecto de la reja.
+  // Proporciones ajustadas con dos vistas frontales y una desde el patio.
+  // El paño central está detrás del cuerpo del balcón. El vidrio acaba
+  // antes del borde de la escalera, dejando muro a ambos lados de la junta.
+  const stairLeft=-8.19,bayRight=-6.25,wallZ=-1.32,backZ=-8.24;
+  const corner=-3.2,panelX=-5.59,panelW=.97;
+  const lowerWindow={x:panelX,y:.66,w:panelW,h:1.04};
+  const accessZ=-2.84,doorZ=accessZ-1.35;
+  const doorWidth=2.36,doorRight=stairLeft-.47,doorLeft=doorRight-doorWidth,entryLeft=doorLeft-.59;
+  const doorCenter=(doorLeft+doorRight)/2;
+  face([[entryLeft,-.035,1.4],[6.6,-.035,1.4],[6.6,-.035,backZ-2.35],[entryLeft,-.035,backZ-2.35]],'paving');
+  const walk=[[doorCenter+.18,-.016,4.24],[doorCenter+1.57,-.016,4.76],
+    [doorRight+.09,-.016,accessZ],[doorLeft-.21,-.016,accessZ]];
+  face(walk,'light');
+  path(walk,'fine',.58,.52,true);
+  line([doorCenter-.04,-.013,3.48],[doorCenter+1.52,-.013,3.48],'fine',.4,.36);
 
-  // The left entrance is single-storey, with its own low roof over the porch.
-  box(entryLeft,.12,-4.85,-4.55,3.04,-1.78,'underside','navy',1.0);
-  box(entryLeft-.02,.12,-1.78,entryLeft+.25,3.15,.04,'wall','navy',.87);
-  box(-4.83,.12,-1.78,-4.55,3.15,.04,'wall','navy',.87);
-  box(entryLeft-.12,3.04,-4.90,-4.43,3.23,.30,'wall','navy',.9);
-  box(entryLeft+.17,.06,-1.72,-4.74,.16,.40,'paving','fine',.6);
-  // Left glazed bay and the taller main parapet, as seen in the new photographs.
-  box(-4.55,.12,-5.35,-1.73,6.03,-.32,'wall','navy',1.1,{x:-3.94,y:.62,w:1.12,h:1.19});
-  box(-1.73,.12,-5.85,5.02,3.02,-.03,'wall','navy',1.16);
-  box(-1.73,3.02,-5.85,5.02,6.36,-.12,'wall','navy',1.16);
-  box(5.02,.12,-5.0,5.65,5.57,-.37,'wall','navy',.94);
-  roofDeck(entryLeft,-4.85,-4.55,.30,3.24);
-  roofDeck(-4.55,-5.35,-1.73,-.32,6.16);
-  roofDeck(-1.73,-5.85,5.02,-.12,6.50);
-  roofDeck(5.02,-5.0,5.65,-.37,5.67);
-  for(let y=5.89;y<6.31;y+=.14)line([-1.77,y,-.25],[-1.94,y,-.42],'fine',.65,.77);
-  // A slender side wall seam visible in the photographs.
-  line([-1.73,3.25,.001],[-1.73,6.19,.001],'fine',.6,.65);
-
-  opening(doorLeft,.17,doorWidth,2.60,-1.75,2,2,'copper',0,'entryGlass');
-  for(let y=.46;y<2.55;y+=.42)line([doorLeft+.06,y,-1.68],[doorRight-.06,y,-1.68],'copper',.65,.72);
-  line([-5.20,1.20,-1.60],[-5.20,1.48,-1.60],'navy',.9);
-  path([[doorLeft-.03,.15,-.56],[doorRight+.02,.15,-.56],[doorRight+.02,2.86,-.56],[doorLeft-.03,2.86,-.56]],'metal',.85,.85,true);
-  for(let x=doorLeft+.1;x<doorRight-.02;x+=.18)line([x,.16,-.54],[x,2.85,-.54],'metal',.55,.78);
-  line([doorLeft-.03,1.27,-.53],[doorRight+.02,1.27,-.53],'metal',.6,.8);
-  // The blue/green vertical glass panel is a characteristic part of the house.
-  opening(-3.94,2.10,1.12,3.13,-.29,2,6,'metal');
-  for(let row=0;row<6;row++)for(let col=0;col<2;col++){
-    const x=-3.94+col*.56,y=2.1+row*3.13/6;
-    face([[x+.025,y+.025,-.245],[x+.535,y+.025,-.245],[x+.535,y+3.13/6-.025,-.245],[x+.025,y+3.13/6-.025,-.245]],(row+col)%3===0?'windowMint':'windowBlue');
+  box(entryLeft,.12,-5.75,stairLeft,3.04,doorZ,'underside','navy',1);
+  box(entryLeft-.02,.12,doorZ,entryLeft+.25,3.04,accessZ,'wall','navy',.87);
+  box(stairLeft-.28,.12,doorZ,stairLeft,3.04,accessZ,'wall','navy',.87);
+  box(entryLeft-.12,3.04,-5.8,stairLeft,3.13,accessZ+.08,'wall','navy',.9);
+  box(entryLeft+.17,.06,doorZ,doorRight+.28,.16,accessZ+.25,'paving','fine',.6);
+  // El muro lateral termina en el pórtico, sin atravesar el vidrio.
+  box(stairLeft,.12,backZ,bayRight,6.03,cutaway?accessZ-2.95:accessZ,'wall');
+  box(bayRight,.12,backZ,corner,6.03,wallZ,'wall','navy',1.1,lowerWindow);
+  box(bayRight-.56,.12,wallZ-.1,bayRight+.02,6.03,wallZ+.065,'wall','fine',.55);
+  box(panelX+panelW+.14,.18,wallZ,panelX+panelW+.19,6.03,wallZ+.065,'wall','fine',.55);
+  stairBay(stairLeft,bayRight,accessZ,-1.44,.94,-7.02);
+  for(const z of [-6.55,-4.34])sideWindow(stairLeft,z,4.45,1.13,.68,-1);
+  box(corner,.12,backZ,5.02,3.02,-.03,'wall','navy',1.16);
+  box(.64,.12,-.03,1.03,2.86,.16,'wall','fine',.7);
+  box(corner,3.02,backZ,5.02,6.36,-.12,'wall','navy',1.16);
+  box(5.02,.12,backZ,5.65,5.57,-.37,'wall','navy',.94);
+  roofDeck(entryLeft,-5.75,stairLeft,accessZ+.08,3.24);
+  roofDeck(stairLeft,backZ,bayRight,accessZ,6.16);
+  roofDeck(bayRight,backZ,corner,wallZ,6.16);
+  roofDeck(corner,backZ,5.02,-.12,6.50);
+  roofDeck(5.02,backZ,5.65,-.37,5.67);
+  // Juntas diagonales visibles en las imágenes aéreas.
+  path([[4.96,6.40,-.22],[1.49,6.40,-8.15],[4.98,6.40,-7.54]],'metal',.83,.75);
+  rearWing(stairLeft,1.44,backZ);
+  sideWindow(5.65,-5.59,3.54,1.3,1.12,1);
+  { // Ventana del volumen posterior recto.
+    const z=backZ-.02;
+    face([[2.21,3.87,z],[4.11,3.87,z],[4.11,5.12,z],[2.21,5.12,z]],'glass',true,'metal',.9);
+    for(const x of [2.72,3.6])line([x,3.87,z],[x,5.12,z],'metal',.85);
+    box(2.13,3.78,z-.1,4.19,3.86,z+.02,'light','fine',.6);
   }
-  inwardWindow(-3.94,.62,1.12,1.19,-.32);
-  box(-4.04,1.88,-.36,-2.73,1.98,-.10,'light','fine',.65);
-  // Low plinth, pipework and a quiet outline of the garden hose.
-  for(const [x0,x1,z]of [[-4.55,-1.73,-.28],[-1.73,5.02,.012]]){
+  for(let y=5.89;y<6.31;y+=.14)line([corner-.01,y,-.25],[corner-.01,y,-.58],'fine',.65,.77);
+
+  opening(doorLeft,.17,doorWidth,2.60,doorZ+.03,2,2,'copper',0,'entryGlass');
+  const gateZ=accessZ-.11,handle=doorRight-.18;
+  for(let y=.46;y<2.55;y+=.42)line([doorLeft+.06,y,doorZ+.1],[doorRight-.06,y,doorZ+.1],'copper',.65,.72);
+  line([handle,1.2,doorZ+.18],[handle,1.48,doorZ+.18],'navy',.9);
+  path([[doorLeft-.03,.15,gateZ],[doorRight+.02,.15,gateZ],[doorRight+.02,2.86,gateZ],[doorLeft-.03,2.86,gateZ]],'metal',.85,.85,true);
+  for(let x=doorLeft+.1;x<doorRight-.02;x+=.18)line([x,.16,gateZ],[x,2.85,gateZ],'metal',.55,.78);
+  line([doorLeft-.03,1.27,gateZ],[doorRight+.02,1.27,gateZ],'metal',.6,.8);
+  // Revestimiento opaco sobre la ventana. Las juntas y las placas
+  // reciben luz exterior, sin emisión ni vano detrás del panel.
+  const band=night?'glassBlue':'#a1b1bd';
+  const bandY=lowerWindow.y+lowerWindow.h+.04,tileY=bandY+.5;
+  box(panelX-.04,tileY,wallZ,panelX+panelW+.04,5.3,wallZ+.06,'side','fine',.72);
+  const tileH=(5.26-tileY)/12,tileW=panelW/4;
+  for(let row=0;row<12;row++)for(let col=0;col<4;col++){
+    const x=panelX+col*tileW,y=tileY+row*tileH,z=wallZ+.07;
+    const tile=(row+col)%3===0?'glassMint':'glassBlue';
+    face([[x,y,z],[x+tileW,y,z],[x+tileW,y+tileH,z],[x,y+tileH,z]],tile);
+  }
+  for(let i=0;i<=4;i++){
+    const x=panelX+i*tileW;
+    line([x,tileY,wallZ+.073],[x,5.26,wallZ+.073],'fine',.5);
+  }
+  for(let i=0;i<=12;i++){
+    const y=tileY+tileH*i;
+    line([panelX,y,wallZ+.073],[panelX+panelW,y,wallZ+.073],'fine',.5);
+  }
+  inwardWindow(panelX,lowerWindow.y,panelW,lowerWindow.h,wallZ);
+  for(let i=0;i<4;i++){
+    const y=bandY+.125*i;
+    box(panelX-.045,y,wallZ,panelX+panelW+.045,y+.11,wallZ+.12,band,'metal',.55);
+  }
+  for(const [x0,x1,z]of [[bayRight,corner,wallZ+.01],[corner,5.02,-.018]]){
     line([x0,.48,z],[x1,.48,z],'fine',.58,.6);
     line([x0,.23,z],[x1,.23,z],'fine',.5,.5);
   }
-  path([[-4.14,.55,-.25],[-4.23,.55,-.25],[-4.23,1.67,-.25],[-4.10,1.67,-.25]],'fine',.46,.63);
+  path([[panelX-.21,.55,wallZ+.13],[panelX-.21,2.1,wallZ+.13],[corner,2.1,wallZ+.13]],'fine',.56,.8);
   for(let k=0;k<3;k++){
-    const pts=Array.from({length:18},(_,i)=>{const a=i/18*Math.PI*2;return [-4.30+Math.cos(a)*(.13+k*.025),1.12+Math.sin(a)*(.23+k*.024),-.17];});
+    const pts=Array.from({length:18},(_,i)=>{const a=i/18*Math.PI*2;return [panelX-.72+Math.cos(a)*(.13+k*.025),.91+Math.sin(a)*(.28+k*.024),wallZ+.16];});
     path(pts,'green',.5,.62,true);
   }
 
   // Main windows: upper sliding glazing and barred ground-floor opening.
   opening(1.20,3.22,3.30,2.16,-.1,4,1,'metal');
   box(1.07,5.40,-.18,4.61,5.54,.08,'wall','navy',.78);
-  opening(1.08,.36,2.72,2.29,-.01,3,1,'metal',12);
-  for(const y of [1.13,1.31])line([1.02,y,.105],[3.86,y,.105],'metal',.58,.85);
-  for(let x=1.21;x<3.78;x+=.225){
+  opening(1.25,.43,2.66,2.11,-.01,3,1,'metal',12);
+  for(const y of [1.13,1.31])line([1.19,y,.105],[3.97,y,.105],'metal',.58,.85);
+  for(let x=1.36;x<3.9;x+=.222){
     const loop=Array.from({length:10},(_,i)=>{const a=i/10*Math.PI*2;return [x+Math.cos(a)*.052,1.22+Math.sin(a)*.052,.115];});
     path(loop,'metal',.44,.75,true);
   }
-  // Small horizontal vent and the upper slit vent.
-  face([[-1.49,2.06,.02],[-.28,2.06,.02],[-.28,2.55,.02],[-1.49,2.55,.02]],'vent');
-  path([[-1.49,2.06,.035],[-.28,2.06,.035],[-.28,2.55,.035],[-1.49,2.55,.035]],'metal',.65,.85,true);
-  for(let y=2.17;y<2.55;y+=.12) line([-1.46,y,.055],[-.31,y,.055],'metal',.75,.86);
-  opening(-.35,4.98,.25,.36,-.09,2,1,'fine');
+  // La ventana horizontal está en el costado. Las cuatro franjas de
+  // revestimiento giran con la esquina y terminan en la cara frontal.
+  const sideX=corner-.022;
+  face([[sideX,1.81,-1.09],[sideX,1.81,-.51],[sideX,2.29,-.51],[sideX,2.29,-1.09]],'vent',true,'metal',.85);
+  for(let z=-1;z<-.52;z+=.135)line([sideX-.01,1.81,z],[sideX-.01,2.29,z],'metal',.85);
+  for(let i=0;i<4;i++){
+    const y=1.81+i*.123;
+    box(corner-.034,y,-.51,corner+.01,y+.108,.009,band,'metal',.52);
+    box(corner+.01,y,-.03,corner+1,y+.108,.009,band,'metal',.52);
+  }
+  opening(-1.75,4.91,.29,.36,-.09,2,1,'fine');
 
   // Shallow striped canopy. It is geometry, not a texture.
-  const aw0=.02,aw1=5.18;
+  const aw0=-1.12,aw1=5.18;
   for(let i=0;i<24;i++) {
     const a=aw0+(aw1-aw0)*i/24,b=aw0+(aw1-aw0)*(i+1)/24;
     const fill=i%2?'light':'dark';
@@ -409,30 +585,32 @@ function makeScene(theme='day',{flatLighting=false}={}) {
   line([aw0,5.80,.81],[aw1,5.80,.81],'navy',.85);
 
   // Rounded balcony, a strong identifying feature of the house.
-  const leftCurve=Array.from({length:9},(_,i)=>{const a=Math.PI-i/8*Math.PI/2;return [-2.2+Math.cos(a)*.77,.72+Math.sin(a)*.83];});
-  const rightCurve=Array.from({length:7},(_,i)=>{const a=Math.PI/2-i/6*Math.PI/2;return [4.92+Math.cos(a)*.49,.94+Math.sin(a)*.61];});
-  const balcony=[[-2.97,-.16],...leftCurve,...rightCurve,[5.41,-.22]];
-  extrude(balcony,2.86,3.16,'wall','navy',1.07);
-  const rail=balcony.slice(0,-1);
-  for(const [height,ink,w] of [[3.29,'metal',.7],[3.69,'metal',.68],[4.07,'copper',.96]])
-    path(rail.map(([x,z])=>[x,height,z+.015]),ink,w,.86);
-  const posts=[rail[0],leftCurve[3],leftCurve[7],[-1.35,1.55],[-.05,1.55],[1.25,1.55],[2.55,1.55],[3.85,1.55],rightCurve[1],rightCurve[4],rightCurve[6]];
+  const balconyX=-3.73,balconyFront=1.88;
+  const leftCurve=Array.from({length:13},(_,i)=>{const a=Math.PI-i/12*Math.PI/2;return [balconyX+.89+Math.cos(a)*.89,balconyFront-.89+Math.sin(a)*.89];});
+  const rightCurve=Array.from({length:7},(_,i)=>{const a=Math.PI/2-i/6*Math.PI/2;return [4.92+Math.cos(a)*.49,balconyFront-.61+Math.sin(a)*.61];});
+  const rail=[[balconyX,wallZ],...leftCurve,...rightCurve,[5.41,wallZ]];
+  // El retorno lateral se ancla al muro retrasado, sin cruzar el panel.
+  extrude(rail,2.86,3.16,'wall','navy',1.07);
+  for(const height of [3.26,3.38,3.63,3.75,4.07])
+    path(rail.map(([x,z])=>[x,height,z+.015]),height===4.07?'copper':'metal',height===4.07?.96:.6,.86);
+  const posts=[rail[0],[balconyX,.04],leftCurve[2],leftCurve[8],...[-2.66,-1.35,-.05,1.25,2.55,3.85].map(x=>[x,balconyFront]),rightCurve[1],rightCurve[4],rightCurve[6],rail.at(-1)];
   for(const [x,z] of posts)line([x,3.17,z+.02],[x,4.09,z+.02],'metal',.76,.87);
-  for(const x of [-1.95,-.55,.85,2.25,3.65,4.65]) {
-    box(x-.42,3.17,1.01,x+.42,3.32,1.32,'copper','fine',.47);
-    geranium(x,3.33,1.16,.65,x);
+  for(const x of [-2.81,-1.65,-.45,.85,2.25,3.65,4.65]) {
+    box(x-.42,3.17,1.34,x+.42,3.32,1.65,'copper','fine',.47);
+    geranium(x,3.33,1.49,.65,x);
   }
 
   // Rounded low steps and the long blue planter are visible in all three photos.
   for(const [y0,y1,spread]of [[.02,.11,.4],[.11,.21,.2],[.21,.31,0]]){
-    const left=Array.from({length:7},(_,i)=>{const a=Math.PI-i/6*Math.PI/2;return [-1.86+Math.cos(a)*(.58+spread),.7+Math.sin(a)*(.62+spread)];});
-    extrude([[-2.44-spread,-.06],...left,[3.85,1.32+spread],[3.85,-.06]],y0,y1,'paving','fine',.66);
+    const left=Array.from({length:7},(_,i)=>{const a=Math.PI-i/6*Math.PI/2;return [-2.77+Math.cos(a)*(.58+spread),.7+Math.sin(a)*(.62+spread)];});
+    extrude([[-3.35-spread,-.06],...left,[3.85,1.32+spread],[3.85,-.06]],y0,y1,'paving','fine',.66);
   }
   box(1.30,.02,1.54,6.35,.48,2.11,'glassBlue','fine',.76);
   for(let i=0;i<10;i++)geranium(1.55+i*.50,.49,1.86,.93,i*.7);
   cylinder(-.62,.31,.57,.23,.35,'copper');plant(-.62,.66,.57,1.6,.8);
-  cylinder(-4.18,.04,.24,.21,.30,'paving');plant(-4.18,.34,.24,1.1,1.3);
-  box(-2.91,.03,.40,-2.48,.22,.81,'paving','fine',.52);geranium(-2.70,.23,.61,.85,.5);
+  cylinder(-5.8,.04,-.8,.21,.30,'paving');plant(-5.8,.34,-.8,1.1,1.3);
+  box(-4.42,.03,-1.04,-3.34,.22,-.60,'paving','fine',.52);
+  for(const x of [-4.24,-3.87,-3.51])geranium(x,.23,-.84,.85,x);
   // Small right return, side gate and the familiar red-roof garden kennel.
   opening(5.79,.30,.70,2.26,-.74,1,1,'metal',5,'gate');
   box(5.64,.10,-1.5,5.77,2.84,-.67,'wall','fine',.65);
@@ -444,10 +622,11 @@ function makeScene(theme='day',{flatLighting=false}={}) {
   face([[5.45,.16,1.005],...kennelArch,[5.67,.16,1.005]],'hardware');
   // User-selected garden landmarks. Tree crowns remain outside the main glazing.
   multiStemTree(7.30,.40);
-  canopy(-7.00,2.80,.22,.48,.52,.5);
-  path([[-7.12,.02,.2],[-7.08,1.5,.18],[-7.00,2.9,.22]],'fine',.8,.68);
+  canopy(entryLeft-.37,2.80,accessZ+.16,.48,.52,.5);
+  path([[entryLeft-.4,.02,accessZ+.16],[entryLeft-.38,1.5,accessZ+.14],[entryLeft-.37,2.9,accessZ+.16]],'fine',.8,.68);
   modernLamp(-.83,3.18+lightsForward,3.72);
-  modernLamp(-5.55,3.15+lightsForward,3.65);
+  // Despejar la vista únicamente en los dos acercamientos del visor.
+  if(!cutaway&&detail!=='escalera')modernLamp(-8.49,-1.72,3.42);
   doubleLamp(5.25,4.24+lightsForward,3.85);
   fountain(.85,4.70+lightsForward*2);
   ellipsoid(2.98,.33,3.18,.67,.37,.52,'glassMint',12,4);
@@ -458,7 +637,7 @@ function makeScene(theme='day',{flatLighting=false}={}) {
     if(i%3===0){line([x-.045,.04,z+.025],[x+.045,.04,z+.025],'fine',.4,.35);line([x,.002,z+.025],[x,.08,z+.025],'fine',.4,.35);}
   }
   for(const [x,z0,target,reach,power]of [
-    [-6.4,4.6,[-6.5,2.1,-1.1],10.8,4.1],
+    [doorCenter+1.35,4.6,[doorCenter,2.1,gateZ],10.8,4.1],
     [4.35,3.6,[2.7,2.5,.15],8.7,3.6],
     [6.35,2.78,[.85,1.45,6.3],10.2,4.4]
   ]){
@@ -473,15 +652,15 @@ function makeScene(theme='day',{flatLighting=false}={}) {
   if(night){
     // Interior spill and the porch light share the same world-space scene as
     // the exterior fixtures. Their surface illumination is baked only once.
-    light([doorLeft+doorWidth*.5,1.6,-1.35],3.8,.22);
-    light([-3.38,1.35,.03],2.2,.10);
-    light([-3.38,3.6,.05],2.5,.10);
+    light([doorCenter,1.6,doorZ+.43],3.8,.22);
+    light([-7.39,3.3,-1.08],2.9,.25);
+    light([panelX+.48,1.19,wallZ+.36],2.2,.10);
     for(const x of [1.75,3.6]){
       light([x,4.2,.30],3.1,.14);
       light([x,1.35,.35],3.5,.15);
     }
-    lathe(doorLeft+doorWidth*.5,2.96,-.80,[[0,.13],[.025,.15]],'bulb',12);
-    light([doorLeft+doorWidth*.5,2.95,-.80],4.8,2.0,.24,.90,[doorLeft+doorWidth*.5,.12,-.65],22,43);
+    lathe(doorCenter,2.96,gateZ-.4,[[0,.13],[.025,.15]],'bulb',12);
+    light([doorCenter,2.95,gateZ-.4],4.8,2.0,.24,.90,[doorCenter,.12,gateZ],22,43);
     return {faces:illuminateFaces(faces,lights,flatLighting),lines,glows,lights,
       animated:animated.map(part=>({...part,faces:illuminateFaces(part.faces,lights,flatLighting)}))};
   }
@@ -604,7 +783,7 @@ function orbitPose(progress,strength,distance=24,coverage=2,tiltDistance=distanc
   // Expand pitch around the accepted middle view by moving the aim point,
   // rather than lifting the camera higher. Framing cannot shrink this arc.
   const elevation=centerTilt+(baseTilt-centerTilt)*coverage;
-  const target=[-.24+(p-.5)*-1.2*strength*coverage,eyeHeight-distance*Math.sin(elevation),.18];
+  const target=[-1.91+(p-.5)*-1.2*strength*coverage,eyeHeight-distance*Math.sin(elevation),-.84];
   return {yaw,elevation,target,eyeHeight};
 }
 function fitDistance(progress,aspect,strength,tangent,distanceEstimate,coverage,tiltDistance) {
@@ -623,6 +802,33 @@ function fitDistance(progress,aspect,strength,tangent,distanceEstimate,coverage,
 // encuadre (Andes, 2026-11-03): la distancia se ajusta sólo a la parte de la vuelta que se recorre (rango) y escala
 // agranda la imagen (puede recortar un poco los bordes); el elemento lo fija antes de dibujar
 let ENCUADRE={rango:[0,1],escala:1};
+// cámara que sigue al mouse en inicio (Benjamin, 2026-12-17): [giro, inclinación] en radianes, con el objetivo y la
+// distancia fijos, así la casona queda en su lugar respecto del fondo y sólo cambia el ángulo.
+// 18-dic: parte siempre de frente (giro 0, la fachada hacia el jardín, +Z) y con más grados de libertad: ±35° a lo
+// ancho; a lo alto, hasta 8° más bajo y 24° más alto que la vista de frente (RATON_EL0). El objetivo es el centro del
+// modelo y la distancia se ajusta una vez para que todo ese rango quepa en el cuadro
+let GIRO_RATON=null;
+const RAD=Math.PI/180,GIRO_MAX=[35*RAD,8*RAD,24*RAD],RATON_EL0=7*RAD;
+let marcoRaton=null;
+function encuadreRaton(aspect,tangent){
+  if(marcoRaton&&marcoRaton.aspect===aspect)return marcoRaton;
+  if(!framingPoints){const scene=makeScene();framingPoints=[...scene.faces.flatMap(f=>f.points),...scene.lines.flatMap(l=>[l.a,l.b])];}
+  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+  for(const p of framingPoints)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i]);}
+  const target=[(lo[0]+hi[0])/2,lo[1]+(hi[1]-lo[1])*.42,(lo[2]+hi[2])/2];
+  let distance=0;
+  for(let i=0;i<=10;i++)for(const el of [RATON_EL0-GIRO_MAX[1],RATON_EL0,RATON_EL0+GIRO_MAX[2]]){
+    const yaw=-GIRO_MAX[0]+2*GIRO_MAX[0]*i/10;
+    const forward=[Math.sin(yaw)*Math.cos(el),Math.sin(el),Math.cos(yaw)*Math.cos(el)];
+    const right=norm(cross([0,1,0],forward)),up=cross(forward,right);
+    for(const point of framingPoints){
+      const dx=point[0]-target[0],dy=point[1]-target[1],dz=point[2]-target[2];
+      const cx=dx*right[0]+dy*right[1]+dz*right[2],cy=dx*up[0]+dy*up[1]+dz*up[2],cz=dx*forward[0]+dy*forward[1]+dz*forward[2];
+      distance=Math.max(distance,cz+Math.abs(cx)/(tangent*aspect),cz+Math.abs(cy)/tangent);
+    }
+  }
+  return marcoRaton={aspect,target,distance:distance*1.01};
+}
 function camera(progress=.5,aspect=1.5,strength=1) {
   const fov=31*Math.PI/180;
   // One framing distance for the entire path prevents scale changes as the
@@ -643,13 +849,29 @@ function camera(progress=.5,aspect=1.5,strength=1) {
     const tiltDistance=fitPath(1);
     orbitFrame={aspect,strength,tiltDistance,distance:fitPath(2,tiltDistance),clave:ENCUADRE.rango.join()};
   }
-  const distance=orbitFrame.distance;
-  const {yaw,elevation,target,eyeHeight}=orbitPose(progress,strength,distance,2,orbitFrame.tiltDistance);
+  let distance=orbitFrame.distance;
+  let {yaw,elevation,target,eyeHeight}=orbitPose(progress,strength,distance,2,orbitFrame.tiltDistance);
+  if(GIRO_RATON){   // órbita alrededor del centro del modelo, de frente en reposo: el objetivo no se mueve en la pantalla
+    const m=encuadreRaton(aspect,Math.tan(fov/2)*.96);
+    distance=m.distance;target=m.target;yaw=GIRO_RATON[0];elevation=RATON_EL0+GIRO_RATON[1];eyeHeight=target[1]+distance*Math.sin(elevation);
+  }
   const eye=[target[0]+Math.sin(yaw)*Math.cos(elevation)*distance,
     eyeHeight,target[2]+Math.cos(yaw)*Math.cos(elevation)*distance];
+  return viewCamera(eye,target,yaw,elevation,distance,aspect,fov,ENCUADRE.escala);
+}
+// Sólo el visor de estudio fija la cámara por fuera de la ruta de la web.
+// Órbita en grados, distancia y punto de mira en las unidades del modelo.
+function inspectionCamera(orbit,aspect){
+  const [a,b,distance,x,y,z,fov=31]=orbit,target=[x,y,z];
+  const yaw=a*Math.PI/180,elevation=clamp(b,-88,88)*Math.PI/180;
+  const dz=Math.cos(elevation)*distance;
+  const eye=[target[0]+dz*Math.sin(yaw),target[1]+distance*Math.sin(elevation),target[2]+dz*Math.cos(yaw)];
+  return viewCamera(eye,target,yaw,elevation,distance,aspect,clamp(fov,15,90)*Math.PI/180,1);
+}
+function viewCamera(eye,target,yaw,elevation,distance,aspect,fov,scale){
   const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);
   const view=new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);
-  const near=.1,far=120,f=ENCUADRE.escala/Math.tan(fov/2),nf=1/(near-far);
+  const near=.1,far=180,f=scale/Math.tan(fov/2),nf=1/(near-far);
   const projection=new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+near)*nf,-1,0,0,2*far*near*nf,0]);
   return {mvp:multiply(projection,view),view,eye,target,yaw,elevation,distance};
 }
@@ -661,8 +883,9 @@ function project(point,mvp,width,height) {
     (mvp[2]*x+mvp[6]*y+mvp[10]*z+mvp[14])/w];
 }
 
-const FALLBACK_URL = "img/casona.svg";
-const FALLBACK_NIGHT_URL = "img/casona-noche.svg";
+const assetBase = document.currentScript?.src || document.baseURI;
+const FALLBACK_URL = new URL('img/casona.webp',assetBase).href;
+const FALLBACK_NIGHT_URL = new URL('img/casona-noche.webp',assetBase).href;
 
 const VERTEX = `
 attribute vec3 aPosition; attribute vec3 aColor;
@@ -739,7 +962,7 @@ class Drawing {
     this.attributes.push(loc);
   }
   resetAttributes() {for(const loc of this.attributes)this.gl.disableVertexAttribArray(loc);this.attributes=[];}
-  render(progress,strength=1) {
+  render(progress,strength=1,orbit) {
     const gl=this.gl,canvas=this.canvas;
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height)return;
@@ -747,7 +970,7 @@ class Drawing {
     const w=Math.round(width*dpr),h=Math.round(height*dpr);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const cam=camera(progress,width/height,strength);
+    const cam=orbit?inspectionCamera(orbit,width/height):camera(progress,width/height,strength);
     const groups=this.groups.map(g=>({...g,mvp:g.part?multiply(cam.mvp,hingeMatrix(g.part,progress)):cam.mvp}));
     gl.useProgram(this.fillProgram);
     gl.disable(gl.BLEND);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
@@ -795,27 +1018,27 @@ class SoftwareDrawing {
     if(!this.ctx)throw new Error('Canvas unavailable');
     this.scene=scene;
   }
-  render(progress,strength=1){
+  render(progress,strength=1,orbit){
     const canvas=this.canvas,ctx=this.ctx,width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height)return;
     const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(width*dpr),h=Math.round(height*dpr);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
-    const cam=camera(progress,width/height,strength),mvp=cam.mvp;
+    const cam=orbit?inspectionCamera(orbit,width/height):camera(progress,width/height,strength),mvp=cam.mvp;
     const scene=posedScene(this.scene,progress);
     const night=Boolean(this.scene.glows?.length);
     const scale=Math.min(1,(night?1000:800)/width),dw=Math.ceil(width*scale),dh=Math.ceil(height*scale);
     if(this.depth?.length!==dw*dh)this.depth=new Float32Array(dw*dh);
     const depth=this.depth;depth.fill(Infinity);
-    if(night&&(!this.fillImage||this.fillImage.width!==dw||this.fillImage.height!==dh)){
+    if(!this.fillImage||this.fillImage.width!==dw||this.fillImage.height!==dh){
       this.fillImage=ctx.createImageData(dw,dh);this.fillCanvas=document.createElement('canvas');
       this.fillCanvas.width=dw;this.fillCanvas.height=dh;this.fillContext=this.fillCanvas.getContext('2d');
     }
-    const pixels=night?this.fillImage.data:null;if(pixels)pixels.fill(0);
+    // También de día hay superficies curvas que se solapan en profundidad.
+    const pixels=this.fillImage.data;pixels.fill(0);
     const faces=scene.faces.map(f=>{
       const p=f.points.map(v=>project(v,mvp,width,height));
-      const base=night?rgb(f.color):null;
-      return {p,color:f.color,colors:night?(f.vertexColors||p.map(()=>base)):null,z:p.reduce((s,v)=>s+v[2],0)/p.length};
+      return {p,base:rgb(f.color).map(k=>255*k),colors:f.vertexColors};
     });
     for(const face of faces)for(let i=1;i<face.p.length-1;i++){
       const a=face.p[0],b=face.p[i],c=face.p[i+1];
@@ -824,7 +1047,7 @@ class SoftwareDrawing {
       if(Math.abs(det)<1e-7)continue;
       const sign=Math.sign(det),zx=((b[2]-a[2])*dy2-(c[2]-a[2])*dy1)/det;
       const zy=(dx1*(c[2]-a[2])-dx2*(b[2]-a[2]))/det;
-      const channels=pixels?[0,1,2].map(k=>{
+      const channels=face.colors?[0,1,2].map(k=>{
         const start=face.colors[0][k]*255,d1=(face.colors[i][k]-face.colors[0][k])*255,d2=(face.colors[i+1][k]-face.colors[0][k])*255;
         return {start,x:(d1*dy2-d2*dy1)/det,y:(dx1*d2-dx2*d1)/det};
       }):null;
@@ -838,16 +1061,14 @@ class SoftwareDrawing {
         const z=a[2]+zx*(px-ax)+zy*(py-ay),idx=y*dw+x;
         if(z<=depth[idx]+(night?1e-7:0)){
           depth[idx]=z;
-          if(pixels){const n=idx*4;for(let k=0;k<3;k++)pixels[n+k]=channels[k].start+channels[k].x*(px-ax)+channels[k].y*(py-ay);pixels[n+3]=255;}
+          const n=idx*4;
+          for(let k=0;k<3;k++)pixels[n+k]=channels?channels[k].start+channels[k].x*(px-ax)+channels[k].y*(py-ay):face.base[k];
+          pixels[n+3]=255;
         }
       }
     }
-    if(pixels){
-      this.fillContext.putImageData(this.fillImage,0,0);ctx.drawImage(this.fillCanvas,0,0,width,height);
-    }else{
-      faces.sort((a,b)=>b.z-a.z);
-      for(const f of faces){ctx.beginPath();ctx.moveTo(f.p[0][0],f.p[0][1]);for(let i=1;i<f.p.length;i++)ctx.lineTo(f.p[i][0],f.p[i][1]);ctx.closePath();ctx.fillStyle=f.color;ctx.fill();}
-    }
+    this.fillContext.putImageData(this.fillImage,0,0);
+    ctx.drawImage(this.fillCanvas,0,0,width,height);
     const groups=new Map();
     for(const l of scene.lines){
       const key=[l.color,l.width,l.alpha].join('|');
@@ -890,7 +1111,7 @@ class SoftwareDrawing {
 /** Reusable, dependency-free custom element. Set scroll-target to the section
  * whose document progress drives the camera. progress="0..1" overrides scroll. */
 class AndesCasona extends HTMLElement {
-  static observedAttributes=['progress','strength','scroll-target','theme','rango','escala'];
+  static observedAttributes=['progress','strength','scroll-target','theme','rango','escala','orbita','detalle'];
   constructor() {
     super();this.attachShadow({mode:'open'});
     this.shadowRoot.innerHTML=`<style>
@@ -901,9 +1122,11 @@ class AndesCasona extends HTMLElement {
       :host([ready]) img{visibility:hidden}
     </style><img alt="Dibujo arquitectónico de la casona de Andes Electrónica y su jardín frontal, con fuente, faroles y árbol de varios troncos." draggable="false"><canvas aria-hidden="true"></canvas>`;
     this.canvas=this.shadowRoot.querySelector('canvas');this.fallback=this.shadowRoot.querySelector('img');
-    this.fallback.src=FALLBACK_URL;
-    this.progress=.5;this.desired=.5;this.visible=true;this.raf=0;this.active=false;this.lastFrameTime=0;
+    this.fallback.src=this.getAttribute('theme')==='night'?FALLBACK_NIGHT_URL:FALLBACK_URL;
+    this.progress=.5;this.desired=.5;this.giro=[0,0];this.giroMeta=[0,0];this.raton=null;this.visible=true;this.raf=0;this.active=false;this.lastFrameTime=0;
     this.onScroll=()=>{this.measure();this.request();};
+    // inicio (Benjamin, 2026-12-17): la cámara sigue al mouse en vez de girar con el scroll
+    this.onRaton=e=>{this.raton=e.type==='pointerleave'?null:[e.clientX,e.clientY];if(this.panorama){this.measure();this.request();}};
     this.onMotion=()=>{this.measure();this.request();};
     this.onVisibility=()=>{if(document.hidden){cancelAnimationFrame(this.raf);this.raf=0;this.lastFrameTime=0;}else this.onScroll();};
     this.onLost=e=>{e.preventDefault();this.contextLost=true;this.removeAttribute('ready');cancelAnimationFrame(this.raf);this.raf=0;this.lastFrameTime=0;};
@@ -912,12 +1135,14 @@ class AndesCasona extends HTMLElement {
   connectedCallback() {
     if(this.active)return;this.active=true;
     if(!this.hasAttribute('role'))this.setAttribute('role','img');
-    if(!this.hasAttribute('aria-label'))this.setAttribute('aria-label','Ilustración arquitectónica de la casona de Andes Electrónica y su jardín frontal: entrada retraída, ventana de cuatro por cuatro con apertura hacia adentro de los dos paños centrales de la segunda fila, balcón curvo, fuente con estatua, faroles y jardinera con flores.');
+    if(!this.hasAttribute('aria-label'))this.setAttribute('aria-label','Ilustración arquitectónica de la casona de Andes Electrónica y su jardín frontal: entrada retraída, escalera con ventanal curvo de dos pisos, ventana de cuatro por cuatro con apertura hacia adentro de los dos paños centrales de la segunda fila, balcón curvo, fuente con estatua, faroles y jardinera con flores.');
     this.fallback.setAttribute('aria-hidden','true');
     this.motion=window.matchMedia('(prefers-reduced-motion: reduce)');
     this.motion.addEventListener('change',this.onMotion);
     window.addEventListener('scroll',this.onScroll,{passive:true});
     window.addEventListener('resize',this.onScroll,{passive:true});
+    window.addEventListener('pointermove',this.onRaton,{passive:true});
+    document.documentElement.addEventListener('pointerleave',this.onRaton);
     document.addEventListener('visibilitychange',this.onVisibility);
     this.canvas.addEventListener('webglcontextlost',this.onLost);
     this.canvas.addEventListener('webglcontextrestored',this.onRestored);
@@ -929,18 +1154,19 @@ class AndesCasona extends HTMLElement {
     this.initDrawing();this.measure();this.progress=this.desired;this.request();
   }
   initDrawing() {
-    const theme=this.getAttribute('theme')==='night'?'night':'day',scene=makeScene(theme);
+    const theme=this.getAttribute('theme')==='night'?'night':'day',scene=makeScene(theme,{detail:this.getAttribute('detalle')});
     this.dataset.theme=theme;this.dataset.lights=String(scene.glows?.length||0);
     this.fallback.src=theme==='night'?FALLBACK_NIGHT_URL:FALLBACK_URL;
     try{this.drawing=new Drawing(this.canvas,scene);this.failed=false;this.dataset.renderer='webgl';}
     catch(e){
       try{this.drawing=new SoftwareDrawing(this.canvas,scene);this.failed=false;this.dataset.renderer='canvas';}
-      catch{this.failed=true;this.drawing=null;this.removeAttribute('ready');this.dataset.renderer='svg';}
+      catch{this.failed=true;this.drawing=null;this.removeAttribute('ready');this.dataset.renderer='imagen';}
     }
   }
   disconnectedCallback() {
     this.active=false;cancelAnimationFrame(this.raf);this.raf=0;this.lastFrameTime=0;
     window.removeEventListener('scroll',this.onScroll);window.removeEventListener('resize',this.onScroll);
+    window.removeEventListener('pointermove',this.onRaton);document.documentElement.removeEventListener('pointerleave',this.onRaton);
     document.removeEventListener('visibilitychange',this.onVisibility);
     this.motion?.removeEventListener('change',this.onMotion);
     this.canvas.removeEventListener('webglcontextlost',this.onLost);this.canvas.removeEventListener('webglcontextrestored',this.onRestored);
@@ -948,7 +1174,7 @@ class AndesCasona extends HTMLElement {
   }
   attributeChangedCallback(name,oldValue,newValue){
     if(!this.active||oldValue===newValue)return;
-    if(name==='theme'){this.drawing?.destroy();this.initDrawing();}
+    if(name==='theme'||name==='detalle'){this.drawing?.destroy();this.initDrawing();}
     this.onScroll();
   }
   measure() {
@@ -958,9 +1184,19 @@ class AndesCasona extends HTMLElement {
     const fixed=this.getAttribute('progress');
     if(fixed!==null && Number.isFinite(Number(fixed))){this.desired=clamp(Number(fixed));return;}
     if(this.panorama){
-      const rect=empresa.getBoundingClientRect();
-      const tramo=rect.height-empresa.firstElementChild.offsetHeight;
-      this.desired=tramo>0?clamp(-rect.top/(tramo*.75)):.5;
+      // la cámara sigue al mouse respecto del centro de la casona (Benjamin, 2026-12-17; reemplaza la vuelta con el
+      // scroll): gira alrededor de la casona, que queda fija respecto del fondo (la vista del medio, ventanas incluidas).
+      // Segunda vuelta: el sentido al revés del primero; con el mouse a la derecha la cámara gira hacia la izquierda y
+      // con el mouse arriba mira desde más abajo. Sin mouse, o fuera de la ventana, vuelve a la vista del medio
+      this.desired=.5;
+      if(!this.raton){this.giroMeta=[0,0];return;}
+      const r=this.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+      // cada lado se normaliza con su propio espacio hasta el borde de la ventana (la casona está a la derecha: si no, a ese
+      // lado el mouse no alcanzaría el giro máximo)
+      const dx=this.raton[0]-cx,dy=this.raton[1]-cy;
+      const mx=Math.max(-1,Math.min(1,dx/Math.max(120,dx<0?cx:window.innerWidth-cx)));
+      const my=Math.max(-1,Math.min(1,dy/Math.max(120,dy<0?cy:window.innerHeight-cy)));
+      this.giroMeta=[-mx*GIRO_MAX[0],my<0?my*GIRO_MAX[1]:my*GIRO_MAX[2]];
       return;
     }
     let target;
@@ -982,18 +1218,23 @@ class AndesCasona extends HTMLElement {
     const frameMs=this.lastFrameTime?now-this.lastFrameTime:1000/60;
     this.lastFrameTime=now;
     this.progress=this.motion.matches ? .5 : advanceProgress(this.progress,this.desired,frameMs);
+    const ag=-Math.expm1(-Math.min(frameMs,50)/300);
+    this.giro=this.giro.map((g,i)=>{const d=this.giroMeta[i]-g;return this.motion.matches?0:Math.abs(d)<.0002?this.giroMeta[i]:g+d*ag;});
+    GIRO_RATON=this.panorama?this.giro:null;
     const raw=Number(this.getAttribute('strength')??1),strength=clamp(Number.isFinite(raw)?raw:1,0,2);
     try{
       const rg=(this.getAttribute('rango')||'').split(',').map(Number),es=Number(this.getAttribute('escala'));
       ENCUADRE=this.panorama?{rango:[0,1],escala:1.03}:{rango:rg.length===2&&rg.every(Number.isFinite)?rg:[0,1],escala:Number.isFinite(es)&&es>0?es:1};
-      this.drawing.render(this.progress,strength);
+      const orbit=this.getAttribute('orbita')?.split(',').map(Number);
+      const validOrbit=(orbit?.length===6||orbit?.length===7)&&orbit.every(Number.isFinite)&&orbit[2]>0;
+      this.drawing.render(this.progress,strength,validOrbit?orbit:null);
       this.setAttribute('ready','');
       const angle=windowAngle(this.progress)*180/Math.PI;
       this.dataset.windowAngle=angle.toFixed(2);
       this.dataset.cameraHeight=this.drawing.camera.eye[1].toFixed(3);
       this.dispatchEvent(new CustomEvent('casona-progress',{detail:{progress:this.progress,windowAngle:angle},bubbles:true}));
     }catch(e){this.failed=true;this.removeAttribute('ready');console.warn('Andes Casona render:',e.message);}
-    if(this.desired!==this.progress)this.request();else this.lastFrameTime=0;
+    if(this.desired!==this.progress||this.giro[0]!==this.giroMeta[0]||this.giro[1]!==this.giroMeta[1])this.request();else this.lastFrameTime=0;
   }
 }
 if(!customElements.get('andes-casona'))customElements.define('andes-casona',AndesCasona);
